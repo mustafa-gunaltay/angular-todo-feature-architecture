@@ -7,7 +7,7 @@ import { registerLocaleData } from '@angular/common';
 import en from '@angular/common/locales/en';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { authInterceptor } from './core/interceptors';
+import { authInterceptor } from './core/interceptors/auth.interceptor';
 
 registerLocaleData(en);
 
