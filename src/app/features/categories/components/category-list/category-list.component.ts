@@ -5,9 +5,9 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzTagModule } from 'ng-zorro-antd/tag';
-import { CategoryService } from '../../../core/services/category.service';
-import { CategoryViewModel } from '../../../core/models';
-import { TokenManagerComponent } from '../token-manager/token-manager.component';
+import { CategoryService } from '../../../../core/services/category.service';
+import { CategoryViewModel } from '../../../../core/models';
+import { TokenManagerComponent } from '../../../../core/auth/components/token-manager.component';
 
 @Component({
   selector: 'app-category-list',

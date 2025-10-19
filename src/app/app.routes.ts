@@ -8,7 +8,7 @@ export const routes: Routes = [
   },
   {
     path: 'categories',
-    loadComponent: () => import('./features/categories/category-list/category-list.component')
+    loadComponent: () => import('./features/categories/components/category-list/category-list.component')
       .then(m => m.CategoryListComponent)
   }
 ];

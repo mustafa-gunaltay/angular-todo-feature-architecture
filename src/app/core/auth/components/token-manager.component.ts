@@ -5,7 +5,7 @@ import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzMessageService } from 'ng-zorro-antd/message';
-import { AuthService } from '../../../core/auth/auth.service';
+import { AuthService } from '../services/auth.service';
 
 @Component({
   selector: 'app-token-manager',
