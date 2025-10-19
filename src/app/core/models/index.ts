@@ -1,2 +1,1 @@
-export * from './user.model';
-export * from './category-view.model';
+export * from './base-response.model';

@@ -2,9 +2,9 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
-import { CategoryViewModel } from '../models';
-import { BaseResponse, BaseResponseHelper } from '../../shared/models';
-import { environment } from '../../../environments/environment';
+import { CategoryViewModel } from '../models/category-view.model';
+import { BaseResponse, BaseResponseHelper } from '../../../core/models';
+import { environment } from '../../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'

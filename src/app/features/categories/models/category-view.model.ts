@@ -1,4 +1,4 @@
-import { UserInfo } from './user.model';
+import { UserInfo } from '../../user/models/user.model';
 
 /**
  * Backend'den dönen Category View Model
