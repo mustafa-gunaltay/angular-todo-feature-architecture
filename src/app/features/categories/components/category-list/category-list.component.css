@@ -1,7 +1,36 @@
+/* ============================================================================
+   ANA CONTAINER STİLİ (Main Container Style)
+   ============================================================================
+   .category-list-container: HTML'deki en dış div'in class'ı
+   
+   padding: 24px;
+   - Tüm kenarlardan 24px içe boşluk bırak
+   - İçerik kenarlara yapışmasın
+   ========================================================================== */
 .category-list-container {
   padding: 24px;
 }
 
+/* ============================================================================
+   SAYFA BAŞLIĞI CONTAINER STİLİ (Page Header Container Style)
+   ============================================================================
+   .page-header: Başlık ve butonun bulunduğu div
+   
+   display: flex;
+   - Flexbox layout kullan (esnek kutu modeli)
+   - İçindeki elementler yatay dizilir (varsayılan flex-direction: row)
+   
+   justify-content: space-between;
+   - Flex öğeleri arasında maksimum boşluk bırak
+   - h2 sol tarafa, button sağ tarafa yaslanır
+   
+   align-items: center;
+   - Flex öğelerini dikey olarak ortala
+   - Başlık ve buton aynı hizada durur
+   
+   margin-bottom: 24px;
+   - Altta 24px boşluk bırak (tablodan önce)
+   ========================================================================== */
 .page-header {
   display: flex;
   justify-content: space-between;
@@ -9,6 +38,26 @@
   margin-bottom: 24px;
 }
 
+/* ============================================================================
+   SAYFA BAŞLIĞI YAZISI STİLİ (Page Header Text Style)
+   ============================================================================
+   .page-header h2: page-header içindeki h2 elementleri
+   
+   font-size: 24px;
+   - Yazı boyutu 24 piksel
+   
+   font-weight: 600;
+   - Yarı kalın yazı (normal: 400, bold: 700)
+   - 600: Semi-bold
+   
+   margin: 0;
+   - h2'nin varsayılan margin'lerini kaldır
+   - Daha kontrollü yerleşim için
+   
+   color: #262626;
+   - Koyu gri renk (neredeyse siyah)
+   - Hex kod: # ile başlar, 6 haneli RGB değeri
+   ========================================================================== */
 .page-header h2 {
   font-size: 24px;
   font-weight: 600;

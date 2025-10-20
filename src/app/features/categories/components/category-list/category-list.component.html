@@ -1,9 +1,37 @@
+<!-- ============================================================================
+     ANA CONTAINER (Main Container)
+     ============================================================================
+     Tüm category list sayfasını saran ana div
+     CSS class: .category-list-container (stil için)
+     ========================================================================== -->
 <div class="category-list-container">
-  <!-- Token Yönetim Paneli -->
+  
+  <!-- ==========================================================================
+       TOKEN YÖNETİM PANELİ (Token Management Panel)
+       ==========================================================================
+       <app-token-manager>: JWT token'ı görüntüleme ve yönetme componenti
+       - Kullanıcı token'ı buradan kopyalayabilir/silebilir
+       - Component selector'ı: app-token-manager (TokenManagerComponent)
+       ======================================================================== -->
   <app-token-manager></app-token-manager>
 
+  <!-- ==========================================================================
+       SAYFA BAŞLIĞI VE YENİLE BUTONU (Page Header and Refresh Button)
+       ==========================================================================
+       Sayfanın üst kısmı: Başlık + Yenile butonu
+       ======================================================================== -->
   <div class="page-header">
+    <!-- Sayfa başlığı -->
     <h2>Kategoriler</h2>
+    
+    <!-- ======================================================================
+         YENİLE BUTONU (Refresh Button)
+         ======================================================================
+         nz-button: NG-Zorro button directive
+         nzType="default": Standart buton stili (gri)
+         (click)="loadCategories()": Tıklanınca kategorileri yeniden yükle
+         [nzLoading]="loading": loading=true ise buton spinner gösterir
+         ==================================================================== -->
     <button 
       nz-button 
       nzType="default"
@@ -13,7 +41,20 @@
     </button>
   </div>
 
-  <!-- Hata mesajı -->
+  <!-- ==========================================================================
+       HATA MESAJI BANDI (Error Alert Banner)
+       ==========================================================================
+       *ngIf="error": error değeri null değilse görünür
+       <nz-alert>: NG-Zorro uyarı/hata mesajı componenti
+       
+       Özellikler:
+       - nzType="error": Kırmızı renk (hata mesajı stili)
+       - [nzMessage]="error": Gösterilecek mesaj (error değişkeninden gelir)
+       - nzShowIcon: Sol tarafta icon göster
+       - nzCloseable: Sağ üstte X butonu ekle (kapatma butonu)
+       - (nzOnClose)="error = null": X'e tıklanınca error'u null yap (gizle)
+       - style="margin-bottom: 16px;": Alta 16px boşluk bırak
+       ======================================================================== -->
   <nz-alert
     *ngIf="error"
     nzType="error"
@@ -24,6 +65,19 @@
     style="margin-bottom: 16px;">
   </nz-alert>
 
+  <!-- ==========================================================================
+       KATEGORİ TABLOSU (Category Table)
+       ==========================================================================
+       <nz-table>: NG-Zorro tablo componenti
+       
+       Özellikler:
+       - #categoryTable: Template reference variable (şablonda bu isimle erişilebilir)
+       - [nzData]="categories": Tabloda gösterilecek veri (CategoryViewModel[])
+       - [nzLoading]="loading": loading=true ise tablo üzerinde spinner göster
+       - nzBordered: Tablo hücrelerinin etrafında border göster
+       - nzShowPagination: Sayfa numaralandırma göster (10'dan fazla kayıt varsa)
+       - [nzPageSize]="10": Her sayfada 10 kayıt göster
+       ======================================================================== -->
   <nz-table 
     #categoryTable 
     [nzData]="categories" 
@@ -31,6 +85,16 @@
     nzBordered
     nzShowPagination
     [nzPageSize]="10">
+    
+    <!-- ======================================================================
+         TABLO BAŞLIKLARI (Table Headers)
+         ======================================================================
+         <thead>: Tablo başlık satırı
+         <tr>: Table row (satır)
+         <th>: Table header (başlık hücresi)
+         
+         nzWidth: Sütun genişliği (px cinsinden)
+         ===================================================================== -->
     <thead>
       <tr>
         <th nzWidth="60px">ID</th>
@@ -42,18 +106,90 @@
         <th nzWidth="150px">İşlemler</th>
       </tr>
     </thead>
+    
+    <!-- ======================================================================
+         TABLO VERİ SATIRLARI (Table Data Rows)
+         ======================================================================
+         <tbody>: Tablo gövdesi (veri satırları)
+         *ngFor: Angular structural directive - döngü yapar
+         
+         *ngFor="let category of categoryTable.data":
+         - categoryTable.data: nz-table'ın işlenmiş verisi (pagination uygulanmış)
+         - Her kategori için bir <tr> oluşturur
+         - category: Her döngüde mevcut CategoryViewModel nesnesi
+         ===================================================================== -->
     <tbody>
       <tr *ngFor="let category of categoryTable.data">
+        
+        <!-- =================================================================
+             ID SÜTUNU (ID Column)
+             =================================================================
+             {{ category.id }}: Interpolation - category.id değerini göster
+             ================================================================ -->
         <td>{{ category.id }}</td>
+        
+        <!-- =================================================================
+             KATEGORİ ADI SÜTUNU (Category Name Column)
+             =================================================================
+             <strong>: Kalın yazı
+             {{ category.name }}: Kategori adını göster
+             ================================================================ -->
         <td><strong>{{ category.name }}</strong></td>
+        
+        <!-- =================================================================
+             AÇIKLAMA SÜTUNU (Description Column)
+             =================================================================
+             {{ category.description || '-' }}:
+             - category.description varsa: açıklamayı göster
+             - null/undefined/empty ise: '-' göster (fallback)
+             ================================================================ -->
         <td>{{ category.description || '-' }}</td>
+        
+        <!-- =================================================================
+             GÖREV SAYISI SÜTUNU (Task Count Column)
+             =================================================================
+             <nz-tag>: NG-Zorro etiket componenti (renkli badge)
+             
+             [nzColor]: Dinamik renk atama
+             - category.taskCount > 0 ise: 'blue' (mavi)
+             - taskCount = 0 ise: 'default' (gri)
+             
+             {{ category.taskCount }} görev: "5 görev" gibi metin göster
+             ================================================================ -->
         <td>
           <nz-tag [nzColor]="category.taskCount > 0 ? 'blue' : 'default'">
             {{ category.taskCount }} görev
           </nz-tag>
         </td>
+        
+        <!-- =================================================================
+             KULLANICI SÜTUNU (User Column)
+             =================================================================
+             {{ category.user.email }}:
+             - category.user: UserInfo nesnesi
+             - .email: Kullanıcının email adresi
+             ================================================================ -->
         <td>{{ category.user.email }}</td>
+        
+        <!-- =================================================================
+             OLUŞTURMA TARİHİ SÜTUNU (Created Date Column)
+             =================================================================
+             {{ category.createdAt | date: 'dd/MM/yyyy HH:mm' }}:
+             - category.createdAt: Date/string değeri
+             - | date: Angular Date Pipe (tarih formatlama)
+             - 'dd/MM/yyyy HH:mm': Format (örn: 25/12/2024 14:30)
+             ================================================================ -->
         <td>{{ category.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+        
+        <!-- =================================================================
+             İŞLEMLER SÜTUNU (Actions Column)
+             =================================================================
+             Detay butonu:
+             - nz-button: NG-Zorro button directive
+             - nzType="primary": Mavi renk (ana buton)
+             - nzSize="small": Küçük boyut
+             - (click)="viewCategory(category)": Tıklanınca kategori detayına git
+             ================================================================ -->
         <td>
           <button 
             nz-button 
