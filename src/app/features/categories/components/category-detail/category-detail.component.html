@@ -1,0 +1,212 @@
+<!-- ============================================================================
+     CATEGORY DETAIL PAGE (Kategori Detay Sayfası)
+     ============================================================================
+     Bu sayfa tek bir kategorinin tüm detaylarını gösterir
+     Route: /categories/:id
+     ========================================================================== -->
+<div class="category-detail-container">
+  
+  <!-- ==========================================================================
+       BREADCRUMB NAVIGATION (Sayfa Yolu)
+       ==========================================================================
+       Kullanıcının nerede olduğunu gösterir
+       Ana Sayfa > Kategoriler > Kategori Adı
+       ======================================================================== -->
+  <nz-breadcrumb style="margin-bottom: 16px;">
+    <nz-breadcrumb-item>
+      <a [routerLink]="['/']">Ana Sayfa</a>
+    </nz-breadcrumb-item>
+    <nz-breadcrumb-item>
+      <a [routerLink]="['/categories']">Kategoriler</a>
+    </nz-breadcrumb-item>
+    @if (category) {
+      <nz-breadcrumb-item>
+        {{ category.name }}
+      </nz-breadcrumb-item>
+    }
+    @if (!category && !loading) {
+      <nz-breadcrumb-item>
+        Detay
+      </nz-breadcrumb-item>
+    }
+  </nz-breadcrumb>
+
+  <!-- ==========================================================================
+       LOADING STATE (Yükleniyor Durumu)
+       ==========================================================================
+       @if: Angular 17+ modern control flow syntax
+       ======================================================================== -->
+  @if (loading) {
+    <div class="loading-container">
+      <nz-spin nzTip="Kategori yükleniyor..." [nzSize]="'large'"></nz-spin>
+    </div>
+  }
+
+  <!-- ==========================================================================
+       ERROR STATE (Hata Durumu)
+       ==========================================================================
+       ======================================================================== -->
+  @if (error && !loading) {
+    <nz-alert
+      nzType="error"
+      [nzMessage]="error"
+      nzShowIcon
+      style="margin-bottom: 16px;">
+    </nz-alert>
+
+    <!-- Geri Dön Butonu (Hata durumunda) -->
+    <div style="text-align: center;">
+      <button 
+        nz-button 
+        nzType="default"
+        (click)="goBack()">
+        ← Kategoriler Listesine Dön
+      </button>
+    </div>
+  }
+
+  <!-- ==========================================================================
+       CATEGORY DETAIL CARD (Kategori Detay Kartı)
+       ==========================================================================
+       @if: Modern Angular control flow
+       ======================================================================== -->
+  @if (category && !loading) {
+    <nz-card 
+      [nzTitle]="cardTitleTemplate"
+      [nzExtra]="cardExtraTemplate">
+      
+      <!-- ======================================================================
+           KATEGORI BİLGİLERİ (Category Information)
+           ======================================================================
+           nz-descriptions: NG-Zorro açıklama/detay listesi componenti
+           nzBordered: Çerçeveli stil
+           [nzColumn]="1": Tek sütun (mobil uyumlu)
+           ===================================================================== -->
+      <nz-descriptions nzBordered [nzColumn]="1">
+        
+        <!-- ID -->
+        <nz-descriptions-item nzTitle="ID">
+          <nz-tag nzColor="blue">{{ category.id }}</nz-tag>
+        </nz-descriptions-item>
+        
+        <!-- Kategori Adı -->
+        <nz-descriptions-item nzTitle="Kategori Adı">
+          <strong style="font-size: 16px;">{{ category.name }}</strong>
+        </nz-descriptions-item>
+        
+        <!-- Açıklama -->
+        <nz-descriptions-item nzTitle="Açıklama">
+          @if (category.description) {
+            <span>{{ category.description }}</span>
+          } @else {
+            <span style="color: #999;">Açıklama bulunmuyor</span>
+          }
+        </nz-descriptions-item>
+        
+        <!-- Görev Sayısı -->
+        <nz-descriptions-item nzTitle="Görev Sayısı">
+          <nz-tag [nzColor]="category.taskCount > 0 ? 'blue' : 'default'">
+            <strong>{{ category.taskCount }}</strong> görev
+          </nz-tag>
+          @if (category.taskCount === 0) {
+            <span style="color: #999; margin-left: 8px;">
+              (Bu kategoride henüz görev yok)
+            </span>
+          }
+        </nz-descriptions-item>
+        
+        <!-- Kullanıcı Bilgisi -->
+        <nz-descriptions-item nzTitle="Kategori Sahibi">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-weight: 500;">{{ category.user.email }}</span>
+            <nz-tag nzColor="green">Kullanıcı ID: {{ category.user.id }}</nz-tag>
+          </div>
+        </nz-descriptions-item>
+        
+        <!-- Oluşturma Tarihi -->
+        <nz-descriptions-item nzTitle="Oluşturma Tarihi">
+          <div>
+            <div style="font-weight: 500;">
+              {{ category.createdAt | date: 'dd MMMM yyyy, HH:mm' }}
+            </div>
+            <div style="color: #999; font-size: 12px; margin-top: 4px;">
+              ({{ category.createdAt | date: 'EEEE' }})
+            </div>
+          </div>
+        </nz-descriptions-item>
+        
+      </nz-descriptions>
+
+      <!-- ======================================================================
+           ALT BİLGİLENDİRME (Additional Info)
+           ======================================================================
+           Kategoriye ait ek bilgiler veya uyarılar
+           ===================================================================== -->
+      <div style="margin-top: 24px;">
+        <nz-alert
+          nzType="info"
+          nzMessage="Bilgi"
+          [nzDescription]="infoDescription"
+          nzShowIcon
+          nzCloseable>
+        </nz-alert>
+
+        <ng-template #infoDescription>
+          Bu kategori <strong>{{ category.taskCount }}</strong> görev içermektedir.
+          Kategoriyi silmek için önce tüm görevleri silmeniz veya başka bir kategoriye taşımanız gerekebilir.
+        </ng-template>
+      </div>
+
+      <!-- ======================================================================
+           CARD TITLE TEMPLATE (Kart Başlık Şablonu)
+           ======================================================================
+           Sol üstteki kategori adı ve ikonu
+           ===================================================================== -->
+      <ng-template #cardTitleTemplate>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span style="font-size: 20px;">📁</span>
+          <span>{{ category.name }}</span>
+        </div>
+      </ng-template>
+
+      <!-- ======================================================================
+           CARD EXTRA TEMPLATE (Kart Ekstra Butonlar)
+           ======================================================================
+           Sağ üst köşedeki aksiyon butonları
+           ===================================================================== -->
+      <ng-template #cardExtraTemplate>
+        <div style="display: flex; gap: 8px;">
+          <!-- Geri Dön Butonu -->
+          <button 
+            nz-button 
+            nzType="default"
+            (click)="goBack()">
+            ← Geri
+          </button>
+
+          <!-- Düzenle Butonu (Future Feature) -->
+          <button 
+            nz-button 
+            nzType="primary"
+            (click)="editCategory()"
+            [disabled]="true"
+            nz-tooltip
+            nzTooltipTitle="Yakında eklenecek">
+            ✏️ Düzenle
+          </button>
+
+          <!-- Sil Butonu -->
+          <button 
+            nz-button 
+            nzType="default"
+            nzDanger
+            (click)="deleteCategory()"
+            [nzLoading]="loading">
+            🗑️ Sil
+          </button>
+        </div>
+      </ng-template>
+
+    </nz-card>
+  }
+</div>

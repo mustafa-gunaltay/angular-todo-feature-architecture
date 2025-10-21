@@ -3,13 +3,32 @@
 // ============================================================================
 // Component: Angular component dekoratörü - Bu sınıfı bir component yapar
 // OnInit: Lifecycle hook interface - Component ilk yüklendiğinde çalışacak metodu tanımlar
-import { Component, OnInit } from '@angular/core';
+// DestroyRef: Component lifecycle yönetimi için modern API
+// inject: Modern dependency injection fonksiyonu
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 
 // ============================================================================
 // ANGULAR COMMON IMPORTS
 // ============================================================================
 // CommonModule: Angular'ın temel direktifleri (ngIf, ngFor, pipes vb.)
 import { CommonModule } from '@angular/common';
+
+// ============================================================================
+// ANGULAR ROUTER IMPORTS
+// ============================================================================
+// Router: Programatik navigation için
+import { Router } from '@angular/router';
+
+// ============================================================================
+// RXJS IMPORTS
+// ============================================================================
+// combineLatest: Birden fazla Observable'ı paralel olarak çalıştırır
+// throwError: Hata fırlatmak için Observable oluşturur
+import { combineLatest, throwError } from 'rxjs';
+// catchError: Observable içinde hata yakalama
+// takeUntilDestroyed: Component destroy olunca otomatik unsubscribe
+import { catchError } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 // ============================================================================
 // NG-ZORRO (UI LIBRARY) IMPORTS
@@ -38,6 +57,14 @@ import { CategoryViewModel } from '../../models/category-view.model';
 // ============================================================================
 // TokenManagerComponent: JWT token yönetimi için UI componenti
 import { TokenManagerComponent } from '../../../../core/auth/components/token-manager.component';
+
+// ============================================================================
+// AUTH IMPORTS
+// ============================================================================
+// AuthService: Authentication işlemleri ve kullanıcı bilgileri
+// UserInfo: Kullanıcı model tipi
+import { AuthService } from '../../../../core/auth/services/auth.service';
+import { UserInfo } from '../../../user/models/user.model';
 
 // ============================================================================
 // COMPONENT DECORATOR (Component Tanımlayıcı)
@@ -87,41 +114,107 @@ import { TokenManagerComponent } from '../../../../core/auth/components/token-ma
   styleUrls: ['./category-list.component.css']
 })
 export class CategoryListComponent implements OnInit {
+  // ==========================================================================
+  // STATE MANAGEMENT
+  // ==========================================================================
+  
+  // SERVER STATE: API'den gelen veriler
   categories: CategoryViewModel[] = [];
+  currentUser: UserInfo | null = null;
+  
+  // UI STATE: Loading/işlem durumları
   loading: boolean = false;
+  isDeleting: boolean = false;
+  
+  // ERROR STATE: Hata mesajları
   error: string | null = null;
+  
+  // ==========================================================================
+  // LIFECYCLE & DEPENDENCY INJECTION
+  // ==========================================================================
+  
+  // Modern approach: inject() fonksiyonu ile DI (Constructor yerine)
+  private readonly categoryService = inject(CategoryService);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  
+  // Memory leak prevention: Component destroy olunca otomatik cleanup
+  private readonly destroyRef = inject(DestroyRef);
 
-  constructor(private categoryService: CategoryService) {}
-
-  ngOnInit(): void {
-    this.loadCategories();
-  }
-
+  // ==========================================================================
+  // LIFECYCLE HOOKS
+  // ==========================================================================
+  
   /**
-   * Kategorileri API'den yükle
+   * Component ilk yüklendiğinde çalışır
+   * combineLatest ile paralel veri çekme yapılır
    */
-  loadCategories(): void {
+  ngOnInit(): void {
+    this.loadData();
+  }
+  
+  // ==========================================================================
+  // DATA LOADING METHODS
+  // ==========================================================================
+  
+  /**
+   * Paralel veri çekme: Categories + CurrentUser
+   * combineLatest: Her iki Observable da tamamlanınca subscribe tetiklenir
+   * takeUntilDestroyed: Component destroy olunca otomatik unsubscribe
+   */
+  private loadData(): void {
     this.loading = true;
     this.error = null;
-    // "{}" Object Literal formatiyla subscribe icine bir obje 
-    // tanimliyoruz
-    // Bu obje icinde next ve error isimli iki fonksiyon tanimli
-    this.categoryService.getCategories().subscribe({
-      next: (data) => {
-        console.log('✅ Kategoriler başarıyla yüklendi:', data);
-        console.log('� Kategori sayısı:', data.length);
-        
-        this.categories = data;
-        this.loading = false;
-      },
-      error: (error) => {
-        console.error('❌ Kategoriler yüklenirken hata oluştu:', error);
-        this.error = this.getErrorMessage(error);
-        this.loading = false;
-      }
-    });
+
+    // Not: AuthService'te getCurrentUser() metodu yoksa of(null) kullanabilirsiniz
+    // import { of } from 'rxjs';
+    // combineLatest([this.categoryService.getCategories(), of(null)])
+    
+    combineLatest([
+      this.categoryService.getCategories()
+      // this.authService.getCurrentUser() // Şimdilik sadece categories
+    ])
+      .pipe(
+        catchError((err) => {
+          console.error('❌ Veri yükleme hatası:', err);
+          this.error = this.getErrorMessage(err);
+          this.loading = false;
+          // Kritik hatalarda ana sayfaya yönlendir (opsiyonel)
+          // void this.router.navigate(['/']);
+          return throwError(() => err);
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: ([categories]) => { // , currentUser eklenmeli ileride
+          console.log('✅ Veriler başarıyla yüklendi');
+          console.log('📦 Kategori sayısı:', categories.length);
+          // console.log('👤 Mevcut kullanıcı:', currentUser);
+          
+          this.categories = categories;
+          // this.currentUser = currentUser;
+          this.loading = false;
+        },
+        error: (error) => {
+          // catchError'dan sonra buraya düşme durumu
+          console.error('❌ Subscribe error:', error);
+          this.loading = false;
+        }
+      });
+  }
+  
+  /**
+   * Kategorileri yeniden yükle (Refresh butonu için)
+   * Public metod - template'ten çağrılır
+   */
+  loadCategories(): void {
+    this.loadData();
   }
 
+  // ==========================================================================
+  // ERROR HANDLING
+  // ==========================================================================
+  
   /**
    * HTTP hatasını kullanıcı dostu mesaja çevir
    */
@@ -144,11 +237,70 @@ export class CategoryListComponent implements OnInit {
     return error.error?.message || error.message || 'Bilinmeyen bir hata oluştu.';
   }
 
+  // ==========================================================================
+  // USER ACTIONS
+  // ==========================================================================
+  
   /**
-   * Kategori detaylarını göster (opsiyonel)
+   * Kategori detaylarını göster
+   * Router ile detay sayfasına yönlendir
+   * 
+   * @param category - Detayı gösterilecek kategori
    */
   viewCategory(category: CategoryViewModel): void {
-    console.log('Kategori detayı:', category);
-    // İsterseniz detay sayfasına yönlendirme yapabilirsiniz
+    console.log('📋 Kategori detayına git:', category);
+    console.log('🔗 Navigating to:', `/categories/${category.id}`);
+    
+    // Detay sayfasına yönlendir
+    void this.router.navigate(['/categories', category.id]);
+  }
+  
+  /**
+   * Kategori silme işlemi (CRUD operasyonu)
+   * isDeleting flag'i ile UI feedback sağlanır
+   * 
+   * Pattern: Optimistic Update
+   * - Kullanıcıya onay sorar
+   * - isDeleting=true (loading state)
+   * - Backend'e DELETE isteği gönderir
+   * - Başarılı: Listeden çıkarır (filter)
+   * - Hatalı: Error mesajı gösterir
+   */
+  deleteCategory(category: CategoryViewModel): void {
+    // Onay dialogu
+    if (!confirm(`"${category.name}" kategorisini silmek istediğinizden emin misiniz?`)) {
+      return;
+    }
+    
+    this.isDeleting = true;
+    this.error = null; // Önceki hataları temizle
+    
+    this.categoryService.deleteCategory(category.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          console.log('✅ Kategori başarıyla silindi:', category.name);
+          
+          // Optimistic update: Listeden çıkar
+          // Backend'e tekrar istek atmadan UI'ı güncelle
+          this.categories = this.categories.filter(c => c.id !== category.id);
+          
+          this.isDeleting = false;
+          
+          // Opsiyonel: Başarı mesajı göster
+          // this.successMessage = `"${category.name}" kategorisi silindi`;
+        },
+        error: (error) => {
+          console.error('❌ Kategori silme hatası:', error);
+          
+          // Hata mesajını state'e kaydet (UI'da gösterilecek)
+          this.error = error.message || this.getErrorMessage(error);
+          this.isDeleting = false;
+          
+          // Opsiyonel: Liste yenilenmeli mi?
+          // Eğer backend'de bir değişiklik olduysa:
+          // this.loadData();
+        }
+      });
   }
 }

@@ -1,0 +1,174 @@
+/* ============================================================================
+   CATEGORY DETAIL CONTAINER (Ana Kapsayıcı)
+   ============================================================================
+   Sayfa içeriğini ortalayıp padding ekler
+   ========================================================================== */
+.category-detail-container {
+  padding: 24px;
+  max-width: 900px;
+  margin: 0 auto;
+  min-height: calc(100vh - 64px); /* Header yüksekliği */
+}
+
+/* ============================================================================
+   LOADING CONTAINER (Yükleniyor Durumu)
+   ============================================================================
+   Spinner'ı sayfanın ortasına yerleştirir
+   ========================================================================== */
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 400px;
+  flex-direction: column;
+}
+
+/* ============================================================================
+   BREADCRUMB STYLING (Sayfa Yolu Stilleri)
+   ============================================================================
+   Breadcrumb için ek stil ayarları
+   ========================================================================== */
+nz-breadcrumb {
+  background-color: #f5f5f5;
+  padding: 12px 16px;
+  border-radius: 4px;
+}
+
+nz-breadcrumb a {
+  color: #1890ff;
+  text-decoration: none;
+  transition: color 0.3s;
+}
+
+nz-breadcrumb a:hover {
+  color: #40a9ff;
+  text-decoration: underline;
+}
+
+/* ============================================================================
+   CARD CUSTOMIZATION (Kart Özelleştirmeleri)
+   ============================================================================
+   nz-card için özel stiller
+   ========================================================================== */
+nz-card {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+}
+
+/* ============================================================================
+   DESCRIPTIONS STYLING (Açıklama Listesi Stilleri)
+   ============================================================================
+   nz-descriptions için özel stiller
+   ========================================================================== */
+::ng-deep .ant-descriptions-item-label {
+  font-weight: 600;
+  color: #262626;
+  width: 180px;
+}
+
+::ng-deep .ant-descriptions-item-content {
+  color: #595959;
+}
+
+/* ============================================================================
+   RESPONSIVE DESIGN (Mobil Uyumluluk)
+   ============================================================================
+   Küçük ekranlarda padding'i azalt
+   ========================================================================== */
+@media (max-width: 768px) {
+  .category-detail-container {
+    padding: 16px;
+  }
+
+  ::ng-deep .ant-descriptions-item-label {
+    width: 120px;
+  }
+
+  /* Mobilde butonları dikey hizala */
+  ::ng-deep .ant-card-extra {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .category-detail-container {
+    padding: 12px;
+  }
+
+  /* Çok küçük ekranlarda descriptions tek sütun */
+  ::ng-deep .ant-descriptions-view {
+    table-layout: fixed;
+  }
+}
+
+/* ============================================================================
+   ALERT CUSTOMIZATION (Uyarı Kutusu Özelleştirmeleri)
+   ============================================================================
+   ========================================================================== */
+nz-alert {
+  border-radius: 6px;
+}
+
+/* ============================================================================
+   TAG STYLING (Etiket Stilleri)
+   ============================================================================
+   ========================================================================== */
+nz-tag {
+  border-radius: 4px;
+  padding: 4px 12px;
+  font-weight: 500;
+}
+
+/* ============================================================================
+   BUTTON GROUP STYLING (Buton Grubu Stilleri)
+   ============================================================================
+   ========================================================================== */
+::ng-deep .ant-card-extra > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ============================================================================
+   ANIMATION (Animasyonlar)
+   ============================================================================
+   Sayfa yüklenirken fade-in efekti
+   ========================================================================== */
+.category-detail-container {
+  animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ============================================================================
+   LOADING SPINNER (Yükleme Spinner'ı)
+   ============================================================================
+   ========================================================================== */
+::ng-deep .ant-spin-lg .ant-spin-dot {
+  font-size: 48px;
+}
+
+::ng-deep .ant-spin-text {
+  margin-top: 16px;
+  font-size: 16px;
+  color: #595959;
+}
+
+/* ============================================================================
+   ERROR CONTAINER (Hata Durumu)
+   ============================================================================
+   ========================================================================== */
+.loading-container nz-alert {
+  max-width: 500px;
+  margin-bottom: 16px;
+}

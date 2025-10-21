@@ -103,7 +103,7 @@
         <th nzWidth="120px">Görev Sayısı</th>
         <th nzWidth="180px">Kullanıcı</th>
         <th nzWidth="150px">Oluşturma Tarihi</th>
-        <th nzWidth="150px">İşlemler</th>
+        <th nzWidth="180px">İşlemler</th>
       </tr>
     </thead>
     
@@ -184,19 +184,44 @@
         <!-- =================================================================
              İŞLEMLER SÜTUNU (Actions Column)
              =================================================================
-             Detay butonu:
-             - nz-button: NG-Zorro button directive
-             - nzType="primary": Mavi renk (ana buton)
-             - nzSize="small": Küçük boyut
-             - (click)="viewCategory(category)": Tıklanınca kategori detayına git
+             Action button group: Detay + Sil butonları
              ================================================================ -->
         <td>
+          <!-- ===============================================================
+               DETAY BUTONU (View Details Button)
+               ===============================================================
+               - nz-button: NG-Zorro button directive
+               - nzType="primary": Mavi renk (ana buton)
+               - nzSize="small": Küçük boyut
+               - (click)="viewCategory(category)": Kategori detayına git
+               ============================================================= -->
           <button 
             nz-button 
             nzType="primary" 
             nzSize="small"
-            (click)="viewCategory(category)">
+            (click)="viewCategory(category)"
+            style="margin-right: 8px;">
             Detay
+          </button>
+          
+          <!-- ===============================================================
+               SİL BUTONU (Delete Button) - ÖRNEK CRUD OPERASYONU
+               ===============================================================
+               - nzType="default": Standart gri buton
+               - nzDanger: Kırmızı hover efekti (tehlikeli işlem)
+               - [nzLoading]="isDeleting": Silme işlemi sırasında spinner
+               - (click)="deleteCategory(category)": Kategoriyi sil
+               
+               Not: CategoryService'te deleteCategory metodu eklenmeli
+               ============================================================= -->
+          <button 
+            nz-button 
+            nzType="default"
+            nzDanger
+            nzSize="small"
+            [nzLoading]="isDeleting"
+            (click)="deleteCategory(category)">
+            Sil
           </button>
         </td>
       </tr>
