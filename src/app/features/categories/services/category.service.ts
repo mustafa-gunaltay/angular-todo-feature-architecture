@@ -77,6 +77,119 @@ export class CategoryService {
   }
 
   /**
+   * Kullanıcıya ait tüm kategorileri getir
+   * 
+   * @param userId - Kategorileri getirilecek kullanıcının ID'si
+   * @returns Observable<CategoryViewModel[]> - Kullanıcıya ait kategoriler
+   * 
+   * Backend Endpoint: GET /api/category/user/{userId}
+   * 
+   * Backend Response:
+   * - Başarılı: 200 OK + BaseResponse<CategoryViewModel[]> { isSuccess: true, value: [...] }
+   * - Validation Error: 400 Bad Request + BaseResponse { hasValidationErrors: true }
+   * - User Not Found: 404 Not Found + BaseResponse { errors: ["User not found"] }
+   * - Auth Error: 401/403
+   * 
+   * @example
+   * // Mevcut kullanıcının kategorilerini getir
+   * const userId = this.authService.getUserIdFromToken();
+   * this.categoryService.getCategoriesByUserId(userId).subscribe({
+   *   next: (categories) => console.log('Kategoriler:', categories),
+   *   error: (err) => console.error('Hata:', err)
+   * });
+   * 
+   * @example
+   * // Belirli bir kullanıcının kategorilerini getir
+   * this.categoryService.getCategoriesByUserId(1008).subscribe(categories => {
+   *   console.log(`${categories.length} kategori bulundu`);
+   * });
+   */
+  getCategoriesByUserId(userId: number): Observable<CategoryViewModel[]> {
+    console.log('🔄 Kullanıcı kategorileri getiriliyor, UserId:', userId);
+
+    return this.http.get<BaseResponse<CategoryViewModel[]>>(`${this.apiUrl}/user/${userId}`).pipe(
+      map(response => {
+        console.log('🔄 CategoryService.getCategoriesByUserId - Raw Response:', response);
+        
+        // İşlem başarılı mı ve value var mı kontrol et
+        if (BaseResponseHelper.isSuccessWithValue(response)) {
+          console.log('✅ Response başarılı ve value mevcut');
+          console.log(`📊 Kullanıcı ${userId} için ${response.value.length} kategori bulundu`);
+          return response.value;
+        }
+        
+        // İşlem başarısız ise hata fırlat
+        if (!response.isSuccess) {
+          const errorMessage = BaseResponseHelper.getAllErrors(response);
+          console.error('❌ Backend hatası:', errorMessage);
+          throw new Error(errorMessage || 'Kullanıcı kategorileri getirilemedi');
+        }
+        
+        // Value yoksa boş array dön
+        console.warn('⚠️ Response başarılı ama value yok, boş array dönüyor');
+        return [];
+      }),
+      catchError(error => {
+        console.error('❌ Kullanıcı kategorileri getirme hatası:', error);
+        console.error('📄 Error response:', error.error);
+        
+        // 400 Bad Request - Validation hatası
+        if (error.status === 400) {
+          if (error.error && error.error.hasValidationErrors) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            console.error('❌ Validation hatası:', errorMessage);
+            throw new Error(errorMessage || 'Geçersiz kullanıcı ID\'si');
+          }
+          
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            throw new Error(errorMessage || 'Geçersiz istek');
+          }
+          
+          throw new Error('Geçersiz kullanıcı ID\'si. UserId 0\'dan büyük olmalıdır.');
+        }
+        
+        // 404 Not Found - Kullanıcı bulunamadı
+        if (error.status === 404) {
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            console.error('❌ Backend hatası:', errorMessage);
+            throw new Error(errorMessage || 'Kullanıcı bulunamadı');
+          }
+          throw new Error('Kullanıcı bulunamadı. Kullanıcı mevcut olmayabilir.');
+        }
+        
+        // 401 Unauthorized - Token geçersiz
+        if (error.status === 401) {
+          throw new Error('Yetkilendirme hatası. Lütfen tekrar giriş yapın.');
+        }
+        
+        // 403 Forbidden - Erişim izni yok
+        if (error.status === 403) {
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            throw new Error(errorMessage || 'Bu kullanıcının kategorilerini görüntüleme yetkiniz yok');
+          }
+          throw new Error('Bu kullanıcının kategorilerini görüntüleme yetkiniz yok.');
+        }
+        
+        // 500+ Server Error
+        if (error.status >= 500) {
+          throw new Error('Sunucu hatası. Lütfen daha sonra tekrar deneyin.');
+        }
+        
+        // 0 - Backend'e bağlanılamıyor
+        if (error.status === 0) {
+          throw new Error('Backend\'e bağlanılamıyor. Lütfen backend\'in çalıştığından emin olun.');
+        }
+        
+        // Diğer hatalar
+        return throwError(() => error);
+      })
+    );
+  }
+
+  /**
    * Kategori sil
    * 
    * @param id - Silinecek kategorinin ID'si

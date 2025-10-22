@@ -171,7 +171,7 @@ export class CategoryListComponent implements OnInit {
     // combineLatest([this.categoryService.getCategories(), of(null)])
     
     combineLatest([
-      this.categoryService.getCategories()
+      this.categoryService.getCategoriesByUserId(this.authService.getUserIdFromToken()!),
       // this.authService.getCurrentUser() // Şimdilik sadece categories
     ])
       .pipe(
