@@ -1,0 +1,190 @@
+<!-- ============================================================================ -->
+<!-- BREADCRUMB NAVIGATION -->
+<!-- ============================================================================ -->
+<nz-breadcrumb>
+  <nz-breadcrumb-item>
+    <a routerLink="/categories">Kategoriler</a>
+  </nz-breadcrumb-item>
+  <nz-breadcrumb-item *ngIf="category">
+    <a [routerLink]="['/categories', category.id]">{{ category.name }}</a>
+  </nz-breadcrumb-item>
+  <nz-breadcrumb-item>Düzenle</nz-breadcrumb-item>
+</nz-breadcrumb>
+
+<!-- ============================================================================ -->
+<!-- LOADING SPINNER -->
+<!-- ============================================================================ -->
+<div *ngIf="loading" class="loading-container">
+  <nz-spin nzSize="large" nzTip="Kategori yükleniyor..."></nz-spin>
+</div>
+
+<!-- ============================================================================ -->
+<!-- EDIT FORM CARD -->
+<!-- ============================================================================ -->
+<nz-card 
+  *ngIf="!loading && category"
+  [nzTitle]="cardTitle"
+  class="edit-card">
+  
+  <!-- Card Title Template -->
+  <ng-template #cardTitle>
+    <div class="card-title-wrapper">
+      <span class="card-title-icon">✏️</span>
+      <span class="card-title-text">Kategori Düzenle</span>
+    </div>
+  </ng-template>
+
+  <!-- ========================================================================== -->
+  <!-- ERROR DISPLAY COMPONENT -->
+  <!-- ========================================================================== -->
+  <app-list-errors 
+    *ngIf="errors" 
+    [errors]="errors"
+    class="error-display">
+  </app-list-errors>
+
+  <!-- ========================================================================== -->
+  <!-- REACTIVE FORM -->
+  <!-- ========================================================================== -->
+  <form 
+    nz-form 
+    [formGroup]="editForm" 
+    (ngSubmit)="onSubmit()"
+    nzLayout="vertical">
+    
+    <!-- ====================================================================== -->
+    <!-- NAME FIELD -->
+    <!-- ====================================================================== -->
+    <nz-form-item>
+      <nz-form-label nzRequired nzFor="name">
+        Kategori Adı
+      </nz-form-label>
+      <nz-form-control 
+        [nzErrorTip]="nameErrorTpl"
+        nzHasFeedback>
+        <input 
+          nz-input 
+          id="name"
+          formControlName="name" 
+          placeholder="Örn: İş, Kişisel, Alışveriş" 
+          [disabled]="submitting"
+          maxlength="200" />
+        
+        <!-- Error Template -->
+        <ng-template #nameErrorTpl let-control>
+          <ng-container *ngIf="control.hasError('required')">
+            Kategori adı zorunludur
+          </ng-container>
+          <ng-container *ngIf="control.hasError('minlength')">
+            Kategori adı en az 1 karakter olmalıdır
+          </ng-container>
+          <ng-container *ngIf="control.hasError('maxlength')">
+            Kategori adı en fazla 200 karakter olabilir
+          </ng-container>
+        </ng-template>
+      </nz-form-control>
+    </nz-form-item>
+
+    <!-- ====================================================================== -->
+    <!-- DESCRIPTION FIELD -->
+    <!-- ====================================================================== -->
+    <nz-form-item>
+      <nz-form-label nzFor="description">
+        Açıklama
+        <span class="optional-label">(Opsiyonel)</span>
+      </nz-form-label>
+      <nz-form-control 
+        [nzErrorTip]="descriptionErrorTpl"
+        nzHasFeedback>
+        <textarea 
+          nz-input 
+          id="description"
+          formControlName="description" 
+          placeholder="Kategori açıklaması (opsiyonel)"
+          [disabled]="submitting"
+          [nzAutosize]="{ minRows: 3, maxRows: 6 }"
+          maxlength="400">
+        </textarea>
+        
+        <!-- Error Template -->
+        <ng-template #descriptionErrorTpl let-control>
+          <ng-container *ngIf="control.hasError('maxlength')">
+            Açıklama en fazla 400 karakter olabilir
+          </ng-container>
+        </ng-template>
+        
+        <!-- Character Counter -->
+        <div class="character-counter">
+          {{ editForm.get('description')?.value?.length || 0 }} / 400
+        </div>
+      </nz-form-control>
+    </nz-form-item>
+
+    <!-- ====================================================================== -->
+    <!-- INFO ALERT -->
+    <!-- ====================================================================== -->
+    <nz-alert
+      *ngIf="isFormDirty"
+      nzType="info"
+      nzMessage="Değişiklikler henüz kaydedilmedi"
+      nzDescription="Sadece değişen alanlar güncellenecektir."
+      [nzCloseable]="false"
+      nzShowIcon
+      class="info-alert">
+    </nz-alert>
+
+    <!-- ====================================================================== -->
+    <!-- FORM ACTIONS -->
+    <!-- ====================================================================== -->
+    <nz-form-item class="form-actions">
+      <nz-form-control>
+        <div class="button-group">
+          <!-- Cancel Button -->
+          <button 
+            nz-button 
+            nzType="default"
+            type="button"
+            (click)="cancel()"
+            [disabled]="submitting">
+            <span nz-icon nzType="close"></span>
+            İptal
+          </button>
+
+          <!-- Save Button -->
+          <button 
+            nz-button 
+            nzType="primary"
+            type="submit"
+            [disabled]="isSaveDisabled"
+            [nzLoading]="submitting">
+            <span nz-icon nzType="save" *ngIf="!submitting"></span>
+            {{ submitting ? 'Kaydediliyor...' : 'Kaydet' }}
+          </button>
+        </div>
+      </nz-form-control>
+    </nz-form-item>
+  </form>
+</nz-card>
+
+<!-- ============================================================================ -->
+<!-- ERROR STATE (Category not found) -->
+<!-- ============================================================================ -->
+<nz-card *ngIf="!loading && !category && errors">
+  <nz-alert
+    nzType="error"
+    nzMessage="Kategori Bulunamadı"
+    nzShowIcon>
+  </nz-alert>
+  
+  <app-list-errors [errors]="errors"></app-list-errors>
+  
+  <div class="error-actions">
+    <button 
+      nz-button 
+      nzType="primary"
+      routerLink="/categories">
+      <span nz-icon nzType="arrow-left"></span>
+      Kategorilere Dön
+    </button>
+  </div>
+</nz-card>

@@ -192,12 +192,12 @@ export class CategoryDetailComponent implements OnInit {
   }
 
   /**
-   * Kategoriyi düzenleme sayfasına git (future feature)
+   * Kategoriyi düzenleme sayfasına git
    */
   editCategory(): void {
     if (this.category) {
       console.log('✏️ Kategori düzenleme sayfasına git:', this.category.id);
-      // void this.router.navigate(['/categories', this.category.id, 'edit']);
+      void this.router.navigate(['/categories', this.category.id, 'edit']);
     }
   }
 

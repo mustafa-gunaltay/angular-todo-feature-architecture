@@ -1,0 +1,19 @@
+/* Simple error list styles */
+.list-errors {
+  margin: 12px 0;
+}
+
+.error-messages {
+  list-style: none;
+  padding: 8px 12px;
+  margin: 0;
+  border-left: 4px solid #ff4d4f; /* red accent */
+  background: #fff7f6;
+  border-radius: 4px;
+}
+
+.error-messages li {
+  color: #a8071a;
+  padding: 6px 0;
+  font-size: 14px;
+}

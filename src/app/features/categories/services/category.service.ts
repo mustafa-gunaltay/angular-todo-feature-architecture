@@ -4,6 +4,7 @@ import { Observable, throwError } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
 import { CategoryViewModel } from '../models/category-view.model';
 import { BaseResponse, BaseResponseHelper } from '../../../core/models';
+import { AuthService } from '../../../core/auth/services/auth.service';
 import { environment } from '../../../../environments/environment';
 
 @Injectable({
@@ -12,7 +13,10 @@ import { environment } from '../../../../environments/environment';
 export class CategoryService {
   private apiUrl = `${environment.apiUrl}/category`;
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    private authService: AuthService
+  ) {}
 
   /**
    * Tüm kategorileri getir
@@ -141,6 +145,161 @@ export class CategoryService {
         // 403 Forbidden - Erişim izni yok
         if (error.status === 403) {
           throw new Error('Bu kategoriyi silme yetkiniz yok.');
+        }
+        
+        // Diğer hatalar
+        return throwError(() => error);
+      })
+    );
+  }
+
+  /**
+   * Kategori güncelle (Selective Update Pattern)
+   * 
+   * @param id - Güncellenecek kategorinin ID'si
+   * @param updateData - Güncellenecek alanlar (sadece değişen alanlar gönderilir)
+   * @returns Observable<void> - Başarılı ise 204 No Content döner
+   * 
+   * Selective Update Pattern:
+   * - Sadece değişen alanları gönderin (null = değişiklik yok)
+   * - name: null ise ad değişmez, string ise güncellenir
+   * - description: null ise açıklama değişmez, string ise güncellenir
+   * 
+   * Backend Response:
+   * - Başarılı: 204 No Content (body yok)
+   * - Validation Error: 400 Bad Request + BaseResponse { hasValidationErrors: true }
+   * - Not Found: 404 Not Found + BaseResponse { errors: ["Category not found"] }
+   * - Duplicate Name: 409 Conflict + BaseResponse { errors: ["Category name already exists"] }
+   * - Unauthorized: 401 Unauthorized
+   * - Forbidden: 403 Forbidden (başkasının kategorisini güncellemeye çalışma)
+   * 
+   * @example
+   * // Sadece adı güncelle
+   * this.categoryService.updateCategory(123, { name: 'Yeni Ad' }).subscribe({
+   *   next: () => console.log('Kategori güncellendi'),
+   *   error: (err) => console.error('Güncelleme hatası:', err)
+   * });
+   * 
+   * @example
+   * // Hem ad hem açıklamayı güncelle
+   * this.categoryService.updateCategory(123, { 
+   *   name: 'Yeni Ad',
+   *   description: 'Yeni Açıklama' 
+   * }).subscribe();
+   * 
+   * @example
+   * // Sadece açıklamayı güncelle
+   * this.categoryService.updateCategory(123, { description: 'Yeni Açıklama' }).subscribe();
+   */
+  updateCategory(id: number, updateData: { 
+    name?: string | null, 
+    description?: string | null 
+  }): Observable<void> {
+    // JWT token'dan userId'yi al
+    const userId = this.authService.getUserIdFromToken();
+    
+    if (!userId) {
+      console.error('❌ UserId alınamadı. Lütfen giriş yapın.');
+      return throwError(() => new Error('Yetkilendirme hatası. Lütfen tekrar giriş yapın.'));
+    }
+
+    // Request body - Backend'in beklediği format
+    const requestBody = {
+      categoryId: id,      // Route'dan gelecek ama body'de de göndermemiz gerekiyor
+      userId: userId,      // JWT token'dan alınan gerçek userId
+      name: updateData.name ?? null,          // undefined ise null yap
+      description: updateData.description ?? null  // undefined ise null yap
+    };
+
+    console.log('✏️ Category Update Request:', {
+      id,
+      updateData,
+      requestBody
+    });
+
+    return this.http.put<void>(`${this.apiUrl}/${id}`, requestBody, {
+      // observe: 'response' kullanarak tam HTTP response'u alıyoruz
+      observe: 'response'
+    }).pipe(
+      map(response => {
+        console.log('✏️ Update Response:', response);
+        console.log('📊 Status Code:', response.status);
+        
+        // 204 No Content = Başarılı güncelleme
+        if (response.status === 204) {
+          console.log('✅ Kategori başarıyla güncellendi (204 No Content)');
+          return; // void dönüyoruz
+        }
+        
+        // 200 OK da olabilir
+        if (response.status === 200) {
+          console.log('✅ Kategori başarıyla güncellendi (200 OK)');
+          return;
+        }
+        
+        // Beklenmeyen durum
+        console.warn('⚠️ Beklenmeyen status code:', response.status);
+        return;
+      }),
+      catchError(error => {
+        console.error('❌ Kategori güncelleme hatası:', error);
+        console.error('📄 Error response:', error.error);
+        
+        // 400 Bad Request - Validation hatası
+        if (error.status === 400) {
+          if (error.error && error.error.hasValidationErrors) {
+            // Validation errors'ı göster
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            console.error('❌ Validation hatası:', errorMessage);
+            throw new Error(errorMessage || 'Geçersiz veri girdiniz');
+          }
+          
+          // Genel validation hatası
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            throw new Error(errorMessage || 'Geçersiz veri girdiniz');
+          }
+          
+          throw new Error('Geçersiz kategori verisi');
+        }
+        
+        // 404 Not Found - Kategori bulunamadı
+        if (error.status === 404) {
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            console.error('❌ Backend hatası:', errorMessage);
+            throw new Error(errorMessage || 'Kategori bulunamadı');
+          }
+          throw new Error('Kategori bulunamadı. Kategori silinmiş veya mevcut olmayabilir.');
+        }
+        
+        // 409 Conflict - Duplicate name
+        if (error.status === 409) {
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            console.error('❌ Duplicate name hatası:', errorMessage);
+            throw new Error(errorMessage || 'Bu isimde bir kategori zaten mevcut');
+          }
+          throw new Error('Bu isimde bir kategori zaten mevcut');
+        }
+        
+        // 401 Unauthorized - Token geçersiz
+        if (error.status === 401) {
+          throw new Error('Yetkilendirme hatası. Lütfen tekrar giriş yapın.');
+        }
+        
+        // 403 Forbidden - Başkasının kategorisini güncellemeye çalışma
+        if (error.status === 403) {
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            throw new Error(errorMessage || 'Bu kategoriyi güncelleme yetkiniz yok');
+          }
+          throw new Error('Bu kategoriyi güncelleme yetkiniz yok. Sadece kendi kategorilerinizi güncelleyebilirsiniz.');
+        }
+        
+        // 500+ Server Error
+        if (error.status >= 500) {
+          throw new Error('Sunucu hatası. Lütfen daha sonra tekrar deneyin.');
         }
         
         // Diğer hatalar
