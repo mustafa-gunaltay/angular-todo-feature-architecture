@@ -4,7 +4,7 @@ import { Observable, throwError } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
 import { CategoryViewModel } from '../models/category-view.model';
 import { BaseResponse, BaseResponseHelper } from '../../../core/models';
-import { AuthService } from '../../../core/auth/services/auth.service';
+import { UserService } from '../../../core/auth/services/user.service';
 import { environment } from '../../../../environments/environment';
 
 @Injectable({
@@ -15,7 +15,7 @@ export class CategoryService {
 
   constructor(
     private http: HttpClient,
-    private authService: AuthService
+    private userService: UserService
   ) {}
 
   /**
@@ -92,7 +92,7 @@ export class CategoryService {
    * 
    * @example
    * // Mevcut kullanıcının kategorilerini getir
-   * const userId = this.authService.getUserIdFromToken();
+   * const userId = this.userService.getUserIdFromToken();
    * this.categoryService.getCategoriesByUserId(userId).subscribe({
    *   next: (categories) => console.log('Kategoriler:', categories),
    *   error: (err) => console.error('Hata:', err)
@@ -267,6 +267,182 @@ export class CategoryService {
   }
 
   /**
+   * Yeni kategori oluştur
+   * 
+   * @param createData - Kategori bilgileri (name, description)
+   * @returns Observable<number> - Başarılı ise 201 Created + yeni kategori ID'si döner
+   * 
+   * Backend Endpoint: POST /api/category
+   * Request Body: { name: string, description: string, userId: number }
+   * 
+   * Backend Response:
+   * - Başarılı: 201 Created + Result<int> { isSuccess: true, value: categoryId, message: "Category created successfully" }
+   * - Validation Error: 400 Bad Request + Result { hasValidationErrors: true, errors: {...} }
+   *   - Name required: "Category name is required"
+   *   - Name max length: "Category name must not exceed 100 characters"
+   *   - Description required: "Category description is required"
+   *   - Description max length: "Category description must not exceed 500 characters"
+   *   - UserId validation: "Valid UserId is required"
+   *   - XSS protection: "Category name/description contains potentially dangerous content"
+   * - Duplicate Name: 409 Conflict + Result { errors: ["You already have a category with name 'X'"] }
+   * - User Not Found: 400/500 + Result { errors: ["User not found"] }
+   * - Unauthorized: 401 Unauthorized
+   * 
+   * Validation Rules:
+   * - Name: Required, max 100 chars, XSS-safe HTML
+   * - Description: Required, max 500 chars, XSS-safe HTML
+   * - UserId: > 0 (JWT token'dan alınır)
+   * 
+   * @example
+   * // Yeni kategori oluştur
+   * this.categoryService.createCategory({
+   *   name: 'Work Projects',
+   *   description: 'Work-related tasks and projects'
+   * }).subscribe({
+   *   next: (categoryId) => console.log('Yeni kategori ID:', categoryId),
+   *   error: (err) => console.error('Oluşturma hatası:', err)
+   * });
+   * 
+   * @example
+   * // Başarılı olursa detay sayfasına yönlendir
+   * this.categoryService.createCategory(formData).subscribe({
+   *   next: (id) => this.router.navigate(['/categories', id]),
+   *   error: (err) => this.handleError(err)
+   * });
+   */
+  createCategory(createData: { 
+    name: string, 
+    description: string 
+  }): Observable<number> {
+    // JWT token'dan userId'yi al
+    const userId = this.userService.getUserIdFromToken();
+    
+    if (!userId) {
+      console.error('❌ UserId alınamadı. Lütfen giriş yapın.');
+      return throwError(() => new Error('Yetkilendirme hatası. Lütfen tekrar giriş yapın.'));
+    }
+
+    // Request body - Backend'in beklediği format (CreateCategoryCommand)
+    const requestBody = {
+      name: createData.name,
+      description: createData.description,
+      userId: userId  // JWT token'dan alınan gerçek userId
+    };
+
+    console.log('➕ Category Create Request:', {
+      createData,
+      requestBody
+    });
+
+    return this.http.post<BaseResponse<number>>(this.apiUrl, requestBody, {
+      // observe: 'response' kullanarak tam HTTP response'u alıyoruz
+      // Bu sayede 201 Created status code'u ve Location header'ı alabiliriz
+      observe: 'response'
+    }).pipe(
+      map(response => {
+        console.log('➕ Create Response:', response);
+        console.log('📊 Status Code:', response.status);
+        console.log('📍 Location Header:', response.headers.get('Location'));
+        
+        // Response body'yi al
+        const body = response.body;
+        
+        // 201 Created = Başarılı oluşturma
+        if (response.status === 201) {
+          // BaseResponse<number> kontrolü
+          if (body && BaseResponseHelper.isSuccessWithValue(body)) {
+            const categoryId = body.value;
+            console.log('✅ Kategori başarıyla oluşturuldu (201 Created), ID:', categoryId);
+            
+            // Başarı mesajı varsa logla
+            if (body.successes && body.successes.length > 0) {
+              console.log('📝 Success Messages:', body.successes.join(', '));
+            }
+            
+            return categoryId;
+          }
+          
+          // Body yok ama 201 dönmüş (beklenmeyen durum)
+          console.warn('⚠️ 201 Created ama response body yok veya geçersiz');
+          throw new Error('Kategori oluşturuldu ancak ID alınamadı');
+        }
+        
+        // 200 OK da olabilir (bazı backend'ler 200 döner)
+        if (response.status === 200) {
+          if (body && BaseResponseHelper.isSuccessWithValue(body)) {
+            const categoryId = body.value;
+            console.log('✅ Kategori başarıyla oluşturuldu (200 OK), ID:', categoryId);
+            return categoryId;
+          }
+        }
+        
+        // Beklenmeyen durum
+        console.warn('⚠️ Beklenmeyen status code:', response.status);
+        throw new Error('Kategori oluşturuldu ancak beklenmeyen yanıt alındı');
+      }),
+      catchError(error => {
+        console.error('❌ Kategori oluşturma hatası:', error);
+        console.error('📄 Error response:', error.error);
+        
+        // 400 Bad Request - Validation hatası
+        if (error.status === 400) {
+          if (error.error && error.error.hasValidationErrors) {
+            // Validation errors'ı göster
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            console.error('❌ Validation hatası:', errorMessage);
+            throw new Error(errorMessage || 'Geçersiz veri girdiniz');
+          }
+          
+          // User not found gibi business rule hatası
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            throw new Error(errorMessage || 'Kategori oluşturulamadı');
+          }
+          
+          throw new Error('Geçersiz kategori verisi');
+        }
+        
+        // 409 Conflict - Duplicate category name
+        if (error.status === 409) {
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            console.error('❌ Duplicate name hatası:', errorMessage);
+            throw new Error(errorMessage || 'Bu isimde bir kategori zaten mevcut');
+          }
+          throw new Error('Bu isimde bir kategori zaten mevcut. Lütfen farklı bir isim seçin.');
+        }
+        
+        // 401 Unauthorized - Token geçersiz
+        if (error.status === 401) {
+          throw new Error('Yetkilendirme hatası. Lütfen tekrar giriş yapın.');
+        }
+        
+        // 403 Forbidden - Erişim izni yok (authentication validation failed)
+        if (error.status === 403) {
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            throw new Error(errorMessage || 'Kategori oluşturma yetkiniz yok');
+          }
+          throw new Error('Kategori oluşturma yetkiniz yok.');
+        }
+        
+        // 500+ Server Error
+        if (error.status >= 500) {
+          throw new Error('Sunucu hatası. Lütfen daha sonra tekrar deneyin.');
+        }
+        
+        // 0 - Backend'e bağlanılamıyor
+        if (error.status === 0) {
+          throw new Error('Backend\'e bağlanılamıyor. Lütfen backend\'in çalıştığından emin olun.');
+        }
+        
+        // Diğer hatalar
+        return throwError(() => error);
+      })
+    );
+  }
+
+  /**
    * Kategori güncelle (Selective Update Pattern)
    * 
    * @param id - Güncellenecek kategorinin ID'si
@@ -309,7 +485,7 @@ export class CategoryService {
     description?: string | null 
   }): Observable<void> {
     // JWT token'dan userId'yi al
-    const userId = this.authService.getUserIdFromToken();
+    const userId = this.userService.getUserIdFromToken();
     
     if (!userId) {
       console.error('❌ UserId alınamadı. Lütfen giriş yapın.');

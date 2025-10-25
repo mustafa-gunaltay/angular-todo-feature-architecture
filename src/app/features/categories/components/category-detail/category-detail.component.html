@@ -45,14 +45,12 @@
   <!-- ==========================================================================
        ERROR STATE (Hata Durumu)
        ==========================================================================
+       ListErrorsComponent ile hata gösterimi
        ======================================================================== -->
-  @if (error && !loading) {
-    <nz-alert
-      nzType="error"
-      [nzMessage]="error"
-      nzShowIcon
-      style="margin-bottom: 16px;">
-    </nz-alert>
+  @if (errors && !loading) {
+    <div style="margin-bottom: 16px;">
+      <app-list-errors [errors]="errors"></app-list-errors>
+    </div>
 
     <!-- Geri Dön Butonu (Hata durumunda) -->
     <div style="text-align: center;">

@@ -1,0 +1,171 @@
+<!-- ============================================================================ -->
+<!-- BREADCRUMB NAVIGATION -->
+<!-- ============================================================================ -->
+<nz-breadcrumb>
+  <nz-breadcrumb-item>
+    <a routerLink="/categories">Kategoriler</a>
+  </nz-breadcrumb-item>
+  <nz-breadcrumb-item>Yeni Kategori</nz-breadcrumb-item>
+</nz-breadcrumb>
+
+<!-- ============================================================================ -->
+<!-- CREATE FORM CARD -->
+<!-- ============================================================================ -->
+<nz-card 
+  [nzTitle]="cardTitle"
+  class="create-card">
+  
+  <!-- Card Title Template -->
+  <ng-template #cardTitle>
+    <div class="card-title-wrapper">
+      <span class="card-title-icon">➕</span>
+      <span class="card-title-text">Yeni Kategori Oluştur</span>
+    </div>
+  </ng-template>
+
+  <!-- ========================================================================== -->
+  <!-- ERROR DISPLAY COMPONENT -->
+  <!-- ========================================================================== -->
+  <app-list-errors 
+    *ngIf="errors" 
+    [errors]="errors"
+    class="error-display">
+  </app-list-errors>
+
+  <!-- ========================================================================== -->
+  <!-- REACTIVE FORM -->
+  <!-- ========================================================================== -->
+  <form 
+    nz-form 
+    [formGroup]="categoryForm" 
+    (ngSubmit)="submitForm()"
+    nzLayout="vertical">
+    
+    <!-- ====================================================================== -->
+    <!-- NAME FIELD -->
+    <!-- ====================================================================== -->
+    <nz-form-item>
+      <nz-form-label nzRequired nzFor="name">
+        Kategori Adı
+      </nz-form-label>
+      <nz-form-control 
+        [nzErrorTip]="nameErrorTpl"
+        nzHasFeedback>
+        <input 
+          nz-input 
+          id="name"
+          formControlName="name" 
+          placeholder="Örn: İş, Kişisel, Alışveriş" 
+          [disabled]="isSubmitting"
+          maxlength="100"
+          autocomplete="off" />
+        
+        <!-- Error Template -->
+        <ng-template #nameErrorTpl let-control>
+          <ng-container *ngIf="control.hasError('required')">
+            Kategori adı zorunludur
+          </ng-container>
+          <ng-container *ngIf="control.hasError('maxlength')">
+            Kategori adı en fazla 100 karakter olabilir
+          </ng-container>
+        </ng-template>
+      </nz-form-control>
+    </nz-form-item>
+
+    <!-- ====================================================================== -->
+    <!-- DESCRIPTION FIELD -->
+    <!-- ====================================================================== -->
+    <nz-form-item>
+      <nz-form-label nzRequired nzFor="description">
+        Açıklama
+      </nz-form-label>
+      <nz-form-control 
+        [nzErrorTip]="descErrorTpl"
+        nzHasFeedback>
+        <textarea 
+          nz-input 
+          id="description"
+          formControlName="description" 
+          placeholder="Kategori açıklamasını girin"
+          [disabled]="isSubmitting"
+          [nzAutosize]="{ minRows: 4, maxRows: 8 }"
+          maxlength="500"
+          autocomplete="off">
+        </textarea>
+        
+        <!-- Error Template -->
+        <ng-template #descErrorTpl let-control>
+          <ng-container *ngIf="control.hasError('required')">
+            Açıklama zorunludur
+          </ng-container>
+          <ng-container *ngIf="control.hasError('maxlength')">
+            Açıklama en fazla 500 karakter olabilir
+          </ng-container>
+        </ng-template>
+        
+        <!-- Character Counter -->
+        <div class="character-counter">
+          {{ categoryForm.get('description')?.value?.length || 0 }} / 500 karakter
+        </div>
+      </nz-form-control>
+    </nz-form-item>
+
+    <!-- ====================================================================== -->
+    <!-- FORM ACTIONS -->
+    <!-- ====================================================================== -->
+    <nz-form-item class="form-actions">
+      <nz-form-control>
+        <!-- Submit Button -->
+        <button 
+          nz-button 
+          nzType="primary" 
+          type="submit"
+          [nzLoading]="isSubmitting"
+          [disabled]="categoryForm.invalid || isSubmitting"
+          class="submit-button">
+          <span *ngIf="!isSubmitting">
+            <i nz-icon nzType="plus-circle" nzTheme="outline"></i>
+            Kategori Oluştur
+          </span>
+          <span *ngIf="isSubmitting">
+            Oluşturuluyor...
+          </span>
+        </button>
+        
+        <!-- Cancel Button -->
+        <button 
+          nz-button 
+          nzType="default" 
+          type="button"
+          (click)="cancel()"
+          [disabled]="isSubmitting"
+          class="cancel-button">
+          <i nz-icon nzType="close-circle" nzTheme="outline"></i>
+          İptal
+        </button>
+      </nz-form-control>
+    </nz-form-item>
+  </form>
+</nz-card>
+
+<!-- ============================================================================ -->
+<!-- INFO CARD (Optional - Best Practices) -->
+<!-- ============================================================================ -->
+<nz-card 
+  nzTitle="💡 İpuçları" 
+  class="info-card">
+  <ul class="tips-list">
+    <li>
+      <strong>Kategori Adı:</strong> Kısa ve açıklayıcı olmalıdır (max 100 karakter)
+    </li>
+    <li>
+      <strong>Açıklama:</strong> Kategorinin ne için kullanılacağını açıklayın (max 500 karakter)
+    </li>
+    <li>
+      <strong>Benzersiz İsim:</strong> Aynı isimde başka bir kategoriniz olamaz
+    </li>
+    <li>
+      <strong>Otomatik Kayıt:</strong> Kategori oluşturulduğunda otomatik olarak size atanır
+    </li>
+  </ul>
+</nz-card>

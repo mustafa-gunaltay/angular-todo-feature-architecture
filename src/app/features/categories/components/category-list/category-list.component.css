@@ -64,3 +64,107 @@
   margin: 0;
   color: #262626;
 }
+
+/* ============================================================================
+   HEADER ACTIONS (Action Buttons Container)
+   ============================================================================
+   .header-actions: Sağ taraftaki action butonları container'ı
+   
+   display: flex;
+   - Butonları yatay olarak yan yana diz
+   
+   gap: 12px;
+   - Butonlar arası boşluk
+   ========================================================================== */
+.header-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.header-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 6px;
+  transition: all 0.3s ease;
+}
+
+.header-actions button i {
+  font-size: 16px;
+}
+
+/* Yeni Kategori Butonu (Primary) */
+.header-actions button[nzType="primary"] {
+  background: #52c41a;
+  border-color: #52c41a;
+}
+
+.header-actions button[nzType="primary"]:hover {
+  background: #73d13d;
+  border-color: #73d13d;
+}
+
+/* Yenile Butonu (Default) */
+.header-actions button[nzType="default"]:hover {
+  border-color: #40a9ff;
+  color: #40a9ff;
+}
+
+/* ============================================================================
+   HATA MESAJI COMPONENT STİLİ (Error Message Component Style)
+   ============================================================================
+   app-list-errors: ListErrorsComponent selector'ı
+   
+   display: block;
+   - Component'i block-level element yap (varsayılan: inline)
+   - Tam genişlik kaplar, alt satıra geçer
+   
+   margin-bottom: 16px;
+   - Alt boşluk bırak (tablodan ayrılsın)
+   ========================================================================== */
+app-list-errors {
+  display: block;
+  margin-bottom: 16px;
+}
+
+/* ============================================================================
+   RESPONSIVE DESIGN (Mobil uyumluluk)
+   ============================================================================
+   Küçük ekranlar için düzenlemeler
+   ========================================================================== */
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  
+  .header-actions {
+    width: 100%;
+  }
+  
+  .header-actions button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-header h2 {
+    font-size: 20px;
+  }
+  
+  .header-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .header-actions button {
+    width: 100%;
+  }
+}

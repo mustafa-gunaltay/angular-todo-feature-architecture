@@ -17,7 +17,8 @@ import { CommonModule } from '@angular/common';
 // ANGULAR ROUTER IMPORTS
 // ============================================================================
 // Router: Programatik navigation için
-import { Router } from '@angular/router';
+// RouterLink: Declarative navigation (template'te routerLink directive)
+import { Router, RouterLink } from '@angular/router';
 
 // ============================================================================
 // RXJS IMPORTS
@@ -55,16 +56,24 @@ import { CategoryViewModel } from '../../models/category-view.model';
 // ============================================================================
 // SHARED/CORE COMPONENT IMPORTS
 // ============================================================================
-// TokenManagerComponent: JWT token yönetimi için UI componenti
-import { TokenManagerComponent } from '../../../../core/auth/components/token-manager.component';
+// ListErrorsComponent: Hata gösterim componenti
+import { ListErrorsComponent } from '../../../../shared/components/list-errors/list-errors.component';
 
 // ============================================================================
 // AUTH IMPORTS
 // ============================================================================
-// AuthService: Authentication işlemleri ve kullanıcı bilgileri
+// AuthService: Token yönetimi (authentication kontrolü)
+// UserService: Kullanıcı bilgileri (userId, email extraction)
 // UserInfo: Kullanıcı model tipi
 import { AuthService } from '../../../../core/auth/services/auth.service';
+import { UserService } from '../../../../core/auth/services/user.service';
 import { UserInfo } from '../../../user/models/user.model';
+
+// ============================================================================
+// CORE MODELS
+// ============================================================================
+// Errors: ListErrorsComponent ile uyumlu hata modeli
+import { Errors } from '../../../../core/models/errors.model';
 
 // ============================================================================
 // COMPONENT DECORATOR (Component Tanımlayıcı)
@@ -91,12 +100,13 @@ import { UserInfo } from '../../../user/models/user.model';
   // Standalone component'ler bağımlılıklarını kendileri import eder
   imports: [
     CommonModule,           // *ngIf, *ngFor gibi temel direktifler
+    RouterLink,             // routerLink directive (declarative navigation)
     NzTableModule,          // <nz-table> componenti
     NzButtonModule,         // <button nz-button> componenti
     NzIconModule,           // Icon gösterimi için
     NzAlertModule,          // <nz-alert> hata mesajı componenti
     NzTagModule,            // <nz-tag> etiket componenti
-    TokenManagerComponent   // JWT token yönetim paneli
+    ListErrorsComponent     // Hata gösterim componenti
   ],
   
   // ============================================================================
@@ -126,8 +136,8 @@ export class CategoryListComponent implements OnInit {
   loading: boolean = false;
   isDeleting: boolean = false;
   
-  // ERROR STATE: Hata mesajları
-  error: string | null = null;
+  // ERROR STATE: Hata yönetimi (ListErrorsComponent ile uyumlu)
+  errors: Errors | null = null;
   
   // ==========================================================================
   // LIFECYCLE & DEPENDENCY INJECTION
@@ -136,6 +146,7 @@ export class CategoryListComponent implements OnInit {
   // Modern approach: inject() fonksiyonu ile DI (Constructor yerine)
   private readonly categoryService = inject(CategoryService);
   private readonly authService = inject(AuthService);
+  private readonly userService = inject(UserService);
   private readonly router = inject(Router);
   
   // Memory leak prevention: Component destroy olunca otomatik cleanup
@@ -164,20 +175,20 @@ export class CategoryListComponent implements OnInit {
    */
   private loadData(): void {
     this.loading = true;
-    this.error = null;
+    this.errors = null;
 
     // Not: AuthService'te getCurrentUser() metodu yoksa of(null) kullanabilirsiniz
     // import { of } from 'rxjs';
     // combineLatest([this.categoryService.getCategories(), of(null)])
     
     combineLatest([
-      this.categoryService.getCategoriesByUserId(this.authService.getUserIdFromToken()!),
-      // this.authService.getCurrentUser() // Şimdilik sadece categories
+      this.categoryService.getCategoriesByUserId(this.userService.getUserIdFromToken()!),
+      // this.categoryService.getCategoriesByUserId(this.userService.getCurrentUser().id), // ileride seklinde olabilir
     ])
       .pipe(
         catchError((err) => {
           console.error('❌ Veri yükleme hatası:', err);
-          this.error = this.getErrorMessage(err);
+          this.errors = this.handleError(err);
           this.loading = false;
           // Kritik hatalarda ana sayfaya yönlendir (opsiyonel)
           // void this.router.navigate(['/']);
@@ -237,6 +248,43 @@ export class CategoryListComponent implements OnInit {
     return error.error?.message || error.message || 'Bilinmeyen bir hata oluştu.';
   }
 
+  /**
+   * HTTP hatasını Errors interface'ine dönüştürür
+   * Backend'den dönen BaseResponse<T> yapısını parse eder
+   * Validation errors veya genel hata mesajlarını ayırır
+   */
+  private handleError(error: any): Errors {
+    console.log('🔍 handleError çağrıldı:', error);
+    
+    const errors: Errors = {};
+
+    // Backend'den dönen yapılandırılmış hata kontrolü
+    if (error.error && typeof error.error === 'object') {
+      const backendError = error.error;
+      
+      // Validation errors var mı?
+      if (backendError.errors && typeof backendError.errors === 'object') {
+        errors.validationErrors = {};
+        Object.keys(backendError.errors).forEach(key => {
+          const messages = backendError.errors[key];
+          errors.validationErrors![key] = Array.isArray(messages) ? messages : [messages];
+        });
+      }
+      
+      // Genel hata mesajı var mı?
+      if (backendError.message) {
+        errors.errors = [backendError.message];
+      }
+    }
+    
+    // Errors boşsa, genel bir hata mesajı ekle
+    if (!errors.errors && !errors.validationErrors) {
+      errors.errors = [this.getErrorMessage(error)];
+    }
+
+    return errors;
+  }
+
   // ==========================================================================
   // USER ACTIONS
   // ==========================================================================
@@ -273,7 +321,7 @@ export class CategoryListComponent implements OnInit {
     }
     
     this.isDeleting = true;
-    this.error = null; // Önceki hataları temizle
+    this.errors = null; // Önceki hataları temizle
     
     this.categoryService.deleteCategory(category.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -294,7 +342,7 @@ export class CategoryListComponent implements OnInit {
           console.error('❌ Kategori silme hatası:', error);
           
           // Hata mesajını state'e kaydet (UI'da gösterilecek)
-          this.error = error.message || this.getErrorMessage(error);
+          this.errors = this.handleError(error);
           this.isDeleting = false;
           
           // Opsiyonel: Liste yenilenmeli mi?

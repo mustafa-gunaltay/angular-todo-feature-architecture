@@ -36,6 +36,16 @@ import { NzBreadCrumbModule } from 'ng-zorro-antd/breadcrumb';
 import { CategoryService } from '../../services/category.service';
 import { CategoryViewModel } from '../../models/category-view.model';
 
+// ============================================================================
+// SHARED COMPONENTS
+// ============================================================================
+import { ListErrorsComponent } from '../../../../shared/components/list-errors/list-errors.component';
+
+// ============================================================================
+// CORE MODELS
+// ============================================================================
+import { Errors } from '../../../../core/models/errors.model';
+
 /**
  * Category Detail Component (Page Component)
  * 
@@ -60,7 +70,8 @@ import { CategoryViewModel } from '../../models/category-view.model';
     NzSpinModule,
     NzAlertModule,
     NzTagModule,
-    NzBreadCrumbModule
+    NzBreadCrumbModule,
+    ListErrorsComponent
   ],
   templateUrl: './category-detail.component.html',
   styleUrls: ['./category-detail.component.css']
@@ -76,8 +87,8 @@ export class CategoryDetailComponent implements OnInit {
   // UI STATE: Loading durumu
   loading: boolean = false;
   
-  // ERROR STATE: Hata mesajı
-  error: string | null = null;
+  // ERROR STATE: Hata yönetimi (ListErrorsComponent ile uyumlu)
+  errors: Errors | null = null;
 
   // ==========================================================================
   // DEPENDENCY INJECTION
@@ -107,7 +118,7 @@ export class CategoryDetailComponent implements OnInit {
     // ID geçerli mi kontrol et
     if (!categoryId || isNaN(Number(categoryId))) {
       console.error('❌ Geçersiz kategori ID\'si:', categoryId);
-      this.error = 'Geçersiz kategori ID\'si';
+      this.errors = { errors: ['Geçersiz kategori ID\'si'] };
       return;
     }
 
@@ -126,7 +137,7 @@ export class CategoryDetailComponent implements OnInit {
    */
   private loadCategoryDetail(id: number): void {
     this.loading = true;
-    this.error = null;
+    this.errors = null;
 
     console.log('🔄 Kategori detayı yükleniyor, ID:', id);
 
@@ -134,7 +145,7 @@ export class CategoryDetailComponent implements OnInit {
       .pipe(
         catchError((err) => {
           console.error('❌ Kategori detay yükleme hatası:', err);
-          this.error = this.getErrorMessage(err);
+          this.errors = this.handleError(err);
           this.loading = false;
           return throwError(() => err);
         }),
@@ -158,9 +169,44 @@ export class CategoryDetailComponent implements OnInit {
   // ==========================================================================
   
   /**
+   * HTTP hatasını Errors interface'ine çevir
+   * ListErrorsComponent ile uyumlu format
+   * 
+   * @param error - HTTP error response
+   * @returns Errors object
+   */
+  private handleError(error: any): Errors {
+    const errorMessage = this.getErrorMessage(error);
+    return { errors: [errorMessage] };
+  }
+
+  /**
    * HTTP hatasını kullanıcı dostu mesaja çevir
+   * 
+   * @param error - HTTP error response
+   * @returns User-friendly error message
    */
   private getErrorMessage(error: any): string {
+    // Backend BaseResponse hatası
+    if (error.error && !error.error.isSuccess) {
+      // Validation errors varsa
+      if (error.error.hasValidationErrors && error.error.validationErrors) {
+        const validationMessages = Object.entries(error.error.validationErrors)
+          .flatMap(([field, messages]) => 
+            Array.isArray(messages) 
+              ? messages.map(msg => `${field}: ${msg}`)
+              : [`${field}: ${messages}`]
+          );
+        return validationMessages.join(', ');
+      }
+      
+      // Genel backend hataları
+      if (error.error.errors && error.error.errors.length > 0) {
+        return error.error.errors.join(', ');
+      }
+    }
+
+    // HTTP status code'a göre
     if (error.status === 0) {
       return 'Backend\'e bağlanılamıyor. Lütfen backend\'in çalıştığından emin olun.';
     }
@@ -176,6 +222,7 @@ export class CategoryDetailComponent implements OnInit {
     if (error.status >= 500) {
       return 'Sunucu hatası. Lütfen daha sonra tekrar deneyin.';
     }
+    
     return error.message || 'Kategori yüklenirken bir hata oluştu.';
   }
 
@@ -202,7 +249,7 @@ export class CategoryDetailComponent implements OnInit {
   }
 
   /**
-   * Kategoriyi sil ve listeye dön (future feature)
+   * Kategoriyi sil ve listeye dön
    */
   deleteCategory(): void {
     if (!this.category) return;
@@ -212,6 +259,7 @@ export class CategoryDetailComponent implements OnInit {
     }
 
     this.loading = true;
+    this.errors = null;
 
     this.categoryService.deleteCategory(this.category.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -223,7 +271,7 @@ export class CategoryDetailComponent implements OnInit {
         },
         error: (error) => {
           console.error('❌ Kategori silme hatası:', error);
-          this.error = error.message || this.getErrorMessage(error);
+          this.errors = this.handleError(error);
           this.loading = false;
         }
       });

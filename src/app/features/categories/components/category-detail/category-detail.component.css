@@ -172,3 +172,18 @@ nz-tag {
   max-width: 500px;
   margin-bottom: 16px;
 }
+
+/* ============================================================================
+   LIST ERRORS COMPONENT STYLING
+   ============================================================================
+   app-list-errors için özel stiller
+   ========================================================================== */
+app-list-errors {
+  display: block;
+  margin-bottom: 16px;
+}
+
+/* ListErrors içindeki alert'lere stil */
+::ng-deep app-list-errors .ant-alert {
+  border-radius: 6px;
+}

@@ -1,0 +1,81 @@
+/* ============================================================================
+   KATEGORİ HOMEPAGE CONTAINER STİLİ (Category Homepage Container Style)
+   ============================================================================
+   .category-homepage-container: HTML'deki ana container div'in class'ı
+   
+   Bu component bir layout container'dır, minimal stil içerir.
+   Alt componentler (TokenManager, CategoryList) kendi stillerini yönetir.
+   ========================================================================== */
+.category-homepage-container {
+  /* Container için padding (içe boşluk) */
+  padding: 24px;
+  
+  /* Maksimum genişlik ve ortalama (opsiyonel, geniş ekranlarda daha iyi görünüm) */
+  max-width: 1400px;
+  margin: 0 auto;
+  
+  /* Arka plan rengi (opsiyonel, sayfa arka planından ayırmak için) */
+  background-color: #ffffff;
+  
+  /* Gölge efekti (opsiyonel, depth kazandırmak için) */
+  /* box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); */
+  
+  /* Border radius (opsiyonel, yumuşak köşeler) */
+  /* border-radius: 8px; */
+}
+
+/* ============================================================================
+   TOKEN MANAGER COMPONENT STİLİ (Token Manager Component Style)
+   ============================================================================
+   app-token-manager: TokenManagerComponent selector'ı
+   
+   display: block;
+   - Component'i block-level element yap
+   - Tam genişlik kaplar
+   
+   margin-bottom: 24px;
+   - Alt component (CategoryList) ile arasında boşluk bırak
+   ========================================================================== */
+app-token-manager {
+  display: block;
+  margin-bottom: 24px;
+}
+
+/* ============================================================================
+   CATEGORY LIST COMPONENT STİLİ (Category List Component Style)
+   ============================================================================
+   app-category-list: CategoryListComponent selector'ı
+   
+   display: block;
+   - Component'i block-level element yap
+   - Tam genişlik kaplar
+   ========================================================================== */
+app-category-list {
+  display: block;
+}
+
+/* ============================================================================
+   RESPONSIVE DESIGN (Mobil uyumluluk)
+   ============================================================================
+   Küçük ekranlar için padding'i azalt
+   ========================================================================== */
+@media (max-width: 768px) {
+  .category-homepage-container {
+    padding: 16px;
+  }
+}
+
+/* ============================================================================
+   EXTRA SMALL SCREENS (Çok küçük ekranlar - mobil)
+   ============================================================================
+   Çok küçük ekranlar için padding'i daha da azalt
+   ========================================================================== */
+@media (max-width: 480px) {
+  .category-homepage-container {
+    padding: 12px;
+  }
+  
+  app-token-manager {
+    margin-bottom: 16px;
+  }
+}

@@ -10,10 +10,17 @@ export const routes: Routes = [
     path: 'categories',
     children: [
       {
-        // Liste sayfası: /categories
+        // Homepage sayfası: /categories (TokenManager + CategoryList)
         path: '',
-        loadComponent: () => import('./features/categories/components/category-list/category-list.component')
-          .then(m => m.CategoryListComponent)
+        loadComponent: () => import('./features/categories/pages/category-homepage/category-homepage.component')
+          .then(m => m.CategoryHomepageComponent)
+      },
+      {
+        // Yeni kategori oluşturma sayfası: /categories/create
+        // NOT: Bu route :id ve :id/edit route'larından ÖNCE olmalı, yoksa 'create' bir id olarak algılanır
+        path: 'create',
+        loadComponent: () => import('./features/categories/components/category-create/category-create.component')
+          .then(m => m.CategoryCreateComponent)
       },
       {
         // Düzenleme sayfası: /categories/:id/edit (örn: /categories/123/edit)
