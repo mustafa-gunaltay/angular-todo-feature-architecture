@@ -76,6 +76,8 @@ import { UserInfo } from '../../../user/models/user.model';
 import { Errors } from '../../../../core/models/errors.model';
 // LoggerService: Merkezi loglama servisi
 import { LoggerService } from '../../../../core/logging';
+// ErrorHandlerService: Merkezi error handling servisi
+import { ErrorHandlerService } from '../../../../core/error-handling';
 
 // ============================================================================
 // COMPONENT DECORATOR (Component Tanımlayıcı)
@@ -151,6 +153,7 @@ export class CategoryListComponent implements OnInit {
   private readonly userService = inject(UserService);
   private readonly router = inject(Router);
   private readonly logger = inject(LoggerService);
+  private readonly errorHandler = inject(ErrorHandlerService);
   
   // Memory leak prevention: Component destroy olunca otomatik cleanup
   private readonly destroyRef = inject(DestroyRef);
@@ -191,7 +194,7 @@ export class CategoryListComponent implements OnInit {
       .pipe(
         catchError((err) => {
           this.logger.error('Veri yükleme hatası', { error: err }, 'CategoryListComponent');
-          this.errors = this.handleError(err);
+          this.errors = this.errorHandler.handleHttpError(err);
           this.loading = false;
           // Kritik hatalarda ana sayfaya yönlendir (opsiyonel)
           // void this.router.navigate(['/']);
@@ -221,69 +224,6 @@ export class CategoryListComponent implements OnInit {
    */
   loadCategories(): void {
     this.loadData();
-  }
-
-  // ==========================================================================
-  // ERROR HANDLING
-  // ==========================================================================
-  
-  /**
-   * HTTP hatasını kullanıcı dostu mesaja çevir
-   */
-  private getErrorMessage(error: any): string {
-    if (error.status === 0) {
-      return 'Backend\'e bağlanılamıyor. Lütfen backend\'in çalıştığından emin olun.';
-    }
-    if (error.status === 401) {
-      return 'Yetkilendirme hatası. Token geçersiz veya süresi dolmuş olabilir.';
-    }
-    if (error.status === 403) {
-      return 'Bu kaynağa erişim izniniz yok.';
-    }
-    if (error.status === 404) {
-      return 'API endpoint bulunamadı.';
-    }
-    if (error.status >= 500) {
-      return 'Sunucu hatası. Lütfen daha sonra tekrar deneyin.';
-    }
-    return error.error?.message || error.message || 'Bilinmeyen bir hata oluştu.';
-  }
-
-  /**
-   * HTTP hatasını Errors interface'ine dönüştürür
-   * Backend'den dönen BaseResponse<T> yapısını parse eder
-   * Validation errors veya genel hata mesajlarını ayırır
-   */
-  private handleError(error: any): Errors {
-    this.logger.debug('handleError çağrıldı', { error }, 'CategoryListComponent');
-    
-    const errors: Errors = {};
-
-    // Backend'den dönen yapılandırılmış hata kontrolü
-    if (error.error && typeof error.error === 'object') {
-      const backendError = error.error;
-      
-      // Validation errors var mı?
-      if (backendError.errors && typeof backendError.errors === 'object') {
-        errors.validationErrors = {};
-        Object.keys(backendError.errors).forEach(key => {
-          const messages = backendError.errors[key];
-          errors.validationErrors![key] = Array.isArray(messages) ? messages : [messages];
-        });
-      }
-      
-      // Genel hata mesajı var mı?
-      if (backendError.message) {
-        errors.errors = [backendError.message];
-      }
-    }
-    
-    // Errors boşsa, genel bir hata mesajı ekle
-    if (!errors.errors && !errors.validationErrors) {
-      errors.errors = [this.getErrorMessage(error)];
-    }
-
-    return errors;
   }
 
   // ==========================================================================
@@ -342,7 +282,7 @@ export class CategoryListComponent implements OnInit {
           this.logger.error('Kategori silme hatası', { error, categoryId: category.id, categoryName: category.name }, 'CategoryListComponent');
           
           // Hata mesajını state'e kaydet (UI'da gösterilecek)
-          this.errors = this.handleError(error);
+          this.errors = this.errorHandler.handleHttpError(error);
           this.isDeleting = false;
           
           // Opsiyonel: Liste yenilenmeli mi?

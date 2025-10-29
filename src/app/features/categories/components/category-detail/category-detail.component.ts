@@ -46,6 +46,7 @@ import { ListErrorsComponent } from '../../../../shared/components/list-errors/l
 // ============================================================================
 import { Errors } from '../../../../core/models/errors.model';
 import { LoggerService } from '../../../../core/logging';
+import { ErrorHandlerService } from '../../../../core/error-handling';
 
 /**
  * Category Detail Component (Page Component)
@@ -101,6 +102,7 @@ export class CategoryDetailComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly logger = inject(LoggerService);
+  private readonly errorHandler = inject(ErrorHandlerService);
 
   // ==========================================================================
   // LIFECYCLE HOOKS
@@ -146,7 +148,7 @@ export class CategoryDetailComponent implements OnInit {
       .pipe(
         catchError((err) => {
           this.logger.error('Kategori detay yükleme hatası', { id, error: err });
-          this.errors = this.handleError(err);
+          this.errors = this.errorHandler.handleHttpError(err);
           this.loading = false;
           return throwError(() => err);
         }),
@@ -163,68 +165,6 @@ export class CategoryDetailComponent implements OnInit {
           this.loading = false;
         }
       });
-  }
-
-  // ==========================================================================
-  // ERROR HANDLING
-  // ==========================================================================
-  
-  /**
-   * HTTP hatasını Errors interface'ine çevir
-   * ListErrorsComponent ile uyumlu format
-   * 
-   * @param error - HTTP error response
-   * @returns Errors object
-   */
-  private handleError(error: any): Errors {
-    const errorMessage = this.getErrorMessage(error);
-    return { errors: [errorMessage] };
-  }
-
-  /**
-   * HTTP hatasını kullanıcı dostu mesaja çevir
-   * 
-   * @param error - HTTP error response
-   * @returns User-friendly error message
-   */
-  private getErrorMessage(error: any): string {
-    // Backend BaseResponse hatası
-    if (error.error && !error.error.isSuccess) {
-      // Validation errors varsa
-      if (error.error.hasValidationErrors && error.error.validationErrors) {
-        const validationMessages = Object.entries(error.error.validationErrors)
-          .flatMap(([field, messages]) => 
-            Array.isArray(messages) 
-              ? messages.map(msg => `${field}: ${msg}`)
-              : [`${field}: ${messages}`]
-          );
-        return validationMessages.join(', ');
-      }
-      
-      // Genel backend hataları
-      if (error.error.errors && error.error.errors.length > 0) {
-        return error.error.errors.join(', ');
-      }
-    }
-
-    // HTTP status code'a göre
-    if (error.status === 0) {
-      return 'Backend\'e bağlanılamıyor. Lütfen backend\'in çalıştığından emin olun.';
-    }
-    if (error.status === 404) {
-      return 'Kategori bulunamadı. Kategori silinmiş veya mevcut olmayabilir.';
-    }
-    if (error.status === 401) {
-      return 'Yetkilendirme hatası. Lütfen tekrar giriş yapın.';
-    }
-    if (error.status === 403) {
-      return 'Bu kategoriyi görüntüleme yetkiniz yok.';
-    }
-    if (error.status >= 500) {
-      return 'Sunucu hatası. Lütfen daha sonra tekrar deneyin.';
-    }
-    
-    return error.message || 'Kategori yüklenirken bir hata oluştu.';
   }
 
   // ==========================================================================
@@ -274,7 +214,7 @@ export class CategoryDetailComponent implements OnInit {
         },
         error: (error) => {
           this.logger.error('Kategori silme hatası', { error });
-          this.errors = this.handleError(error);
+          this.errors = this.errorHandler.handleHttpError(error);
           this.loading = false;
         }
       });

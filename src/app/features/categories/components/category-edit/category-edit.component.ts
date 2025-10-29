@@ -43,6 +43,7 @@ import { CategoryViewModel } from '../../models/category-view.model';
 import { Errors } from '../../../../core/models/errors.model';
 import { ListErrorsComponent } from '../../../../shared/components/list-errors/list-errors.component';
 import { LoggerService } from '../../../../core/logging';
+import { ErrorHandlerService } from '../../../../core/error-handling';
 
 /**
  * Category Edit Component (Page Component)
@@ -111,6 +112,7 @@ export class CategoryEditComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly logger = inject(LoggerService);
+  private readonly errorHandler = inject(ErrorHandlerService);
 
   // ==========================================================================
   // COMPUTED PROPERTIES
@@ -206,7 +208,7 @@ export class CategoryEditComponent implements OnInit {
       .pipe(
         catchError((err) => {
           this.logger.error('Kategori yükleme hatası', { id, error: err });
-          this.errors = { errors: [this.getErrorMessage(err)] };
+          this.errors = this.errorHandler.handleHttpError(err);
           this.loading = false;
           return throwError(() => err);
         }),
@@ -304,73 +306,10 @@ export class CategoryEditComponent implements OnInit {
         },
         error: (error) => {
           this.logger.error('Kategori güncelleme hatası', { error });
-          this.handleError(error);
+          this.errors = this.errorHandler.handleHttpError(error);
           this.submitting = false;
         }
       });
-  }
-
-  // ==========================================================================
-  // ERROR HANDLING
-  // ==========================================================================
-  
-  /**
-   * HTTP hatasını işle ve errors state'ine ata
-   * ListErrorsComponent bu errors'ı gösterecek
-   */
-  private handleError(error: any): void {
-    // Backend BaseResponse hatası mı?
-    if (error.error && error.error.hasValidationErrors) {
-      // Validation errors var
-      this.errors = {
-        validationErrors: error.error.validationErrors
-      };
-      return;
-    }
-
-    if (error.error && !error.error.isSuccess && error.error.errors) {
-      // Genel backend hataları
-      this.errors = {
-        errors: error.error.errors
-      };
-      return;
-    }
-
-    // HTTP status code'a göre hata mesajı
-    const errorMessage = this.getErrorMessage(error);
-    this.errors = {
-      errors: [errorMessage]
-    };
-  }
-
-  /**
-   * HTTP hatasını kullanıcı dostu mesaja çevir
-   */
-  private getErrorMessage(error: any): string {
-    if (error.message) return error.message;
-    
-    if (error.status === 0) {
-      return 'Backend\'e bağlanılamıyor. Lütfen backend\'in çalıştığından emin olun.';
-    }
-    if (error.status === 404) {
-      return 'Kategori bulunamadı. Kategori silinmiş veya mevcut olmayabilir.';
-    }
-    if (error.status === 400) {
-      return 'Geçersiz veri girdiniz. Lütfen formu kontrol edin.';
-    }
-    if (error.status === 401) {
-      return 'Yetkilendirme hatası. Lütfen tekrar giriş yapın.';
-    }
-    if (error.status === 403) {
-      return 'Bu kategoriyi güncelleme yetkiniz yok.';
-    }
-    if (error.status === 409) {
-      return 'Bu isimde bir kategori zaten mevcut.';
-    }
-    if (error.status >= 500) {
-      return 'Sunucu hatası. Lütfen daha sonra tekrar deneyin.';
-    }
-    return 'Kategori güncellenirken bir hata oluştu.';
   }
 
   // ==========================================================================

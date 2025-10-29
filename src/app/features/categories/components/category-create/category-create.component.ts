@@ -40,6 +40,7 @@ import { CategoryService } from '../../services/category.service';
 import { Errors } from '../../../../core/models/errors.model';
 import { ListErrorsComponent } from '../../../../shared/components/list-errors/list-errors.component';
 import { LoggerService } from '../../../../core/logging';
+import { ErrorHandlerService } from '../../../../core/error-handling';
 
 /**
  * Category Form Interface
@@ -112,6 +113,7 @@ export class CategoryCreateComponent implements OnInit {
   private readonly categoryService = inject(CategoryService);
   private readonly router = inject(Router);
   private readonly logger = inject(LoggerService);
+  private readonly errorHandler = inject(ErrorHandlerService);
   
   // Memory leak prevention: Component destroy olunca otomatik cleanup
   private readonly destroyRef = inject(DestroyRef);
@@ -227,73 +229,10 @@ export class CategoryCreateComponent implements OnInit {
           this.logger.error('Kategori oluşturma hatası', { error: err });
           
           // Hataları göster (ListErrorsComponent ile)
-          this.errors = this.handleError(err);
+          this.errors = this.errorHandler.handleHttpError(err);
           this.isSubmitting = false;
         }
       });
-  }
-  
-  // ==========================================================================
-  // ERROR HANDLING
-  // ==========================================================================
-  
-  /**
-   * HTTP hatasını Errors interface'ine dönüştürür
-   * Backend'den dönen BaseResponse<T> yapısını parse eder
-   * Validation errors veya genel hata mesajlarını ayırır
-   */
-  private handleError(error: any): Errors {
-    this.logger.debug('handleError çağrıldı', { error });
-    
-    const errors: Errors = {};
-
-    // Backend'den dönen yapılandırılmış hata kontrolü
-    if (error.error && typeof error.error === 'object') {
-      const backendError = error.error;
-      
-      // Validation errors var mı?
-      if (backendError.errors && typeof backendError.errors === 'object') {
-        errors.validationErrors = {};
-        Object.keys(backendError.errors).forEach(key => {
-          const messages = backendError.errors[key];
-          errors.validationErrors![key] = Array.isArray(messages) ? messages : [messages];
-        });
-      }
-      
-      // Genel hata mesajı var mı?
-      if (backendError.message) {
-        errors.errors = [backendError.message];
-      }
-    }
-    
-    // Errors boşsa, genel bir hata mesajı ekle
-    if (!errors.errors && !errors.validationErrors) {
-      errors.errors = [this.getErrorMessage(error)];
-    }
-
-    return errors;
-  }
-  
-  /**
-   * HTTP error'u kullanıcı dostu mesaja çevir
-   */
-  private getErrorMessage(error: any): string {
-    if (error.status === 0) {
-      return 'Backend\'e bağlanılamıyor. Lütfen backend\'in çalıştığından emin olun.';
-    }
-    if (error.status === 401) {
-      return 'Oturum süresi dolmuş. Lütfen tekrar giriş yapın.';
-    }
-    if (error.status === 403) {
-      return 'Bu işlemi gerçekleştirme yetkiniz yok.';
-    }
-    if (error.status === 409) {
-      return 'Bu isimde bir kategori zaten mevcut.';
-    }
-    if (error.status >= 500) {
-      return 'Sunucu hatası. Lütfen daha sonra tekrar deneyin.';
-    }
-    return error.error?.message || error.message || 'Bilinmeyen bir hata oluştu.';
   }
   
   // ==========================================================================
