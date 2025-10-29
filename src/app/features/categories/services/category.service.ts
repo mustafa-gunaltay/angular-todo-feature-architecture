@@ -5,6 +5,7 @@ import { map, catchError } from 'rxjs/operators';
 import { CategoryViewModel } from '../models/category-view.model';
 import { BaseResponse, BaseResponseHelper } from '../../../core/models';
 import { UserService } from '../../../core/auth/services/user.service';
+import { LoggerService } from '../../../core/logging';
 import { environment } from '../../../../environments/environment';
 
 @Injectable({
@@ -15,7 +16,8 @@ export class CategoryService {
 
   constructor(
     private http: HttpClient,
-    private userService: UserService
+    private userService: UserService,
+    private logger: LoggerService
   ) {}
 
   /**
@@ -25,28 +27,27 @@ export class CategoryService {
   getCategories(): Observable<CategoryViewModel[]> {
     return this.http.get<BaseResponse<CategoryViewModel[]>>(this.apiUrl).pipe(
       map(response => {
-        console.log('🔄 CategoryService - Raw Response:', response);
+        this.logger.debug('Raw Response', { response }, 'CategoryService');
         
         // İşlem başarılı mı ve value var mı kontrol et
         if (BaseResponseHelper.isSuccessWithValue(response)) {
-          console.log('✅ Response başarılı ve value mevcut');
-          console.log('📊 Kategori sayısı:', response.value.length);
+          this.logger.info('Kategoriler başarıyla yüklendi', { count: response.value.length }, 'CategoryService');
           return response.value;
         }
         
         // İşlem başarısız ise hata fırlat
         if (!response.isSuccess) {
           const errorMessage = BaseResponseHelper.getAllErrors(response);
-          console.error('❌ Backend hatası:', errorMessage);
+          this.logger.error('Backend hatası', { errorMessage }, 'CategoryService');
           throw new Error(errorMessage || 'Kategoriler getirilemedi');
         }
         
         // Value yoksa boş array dön
-        console.warn('⚠️ Response başarılı ama value yok, boş array dönüyor');
+        this.logger.warn('Response başarılı ama value yok', { response }, 'CategoryService');
         return [];
       }),
       catchError(error => {
-        console.error('❌ HTTP hatası:', error);
+        this.logger.error('HTTP hatası', { error }, 'CategoryService');
         return throwError(() => error);
       })
     );
@@ -70,7 +71,7 @@ export class CategoryService {
         throw new Error('Kategori bulunamadı');
       }),
       catchError(error => {
-        console.error('❌ Kategori getirme hatası:', error);
+        this.logger.error('Kategori getirme hatası', { error, categoryId: id }, 'CategoryService');
         return throwError(() => error);
       })
     );
@@ -105,39 +106,37 @@ export class CategoryService {
    * });
    */
   getCategoriesByUserId(userId: number): Observable<CategoryViewModel[]> {
-    console.log('🔄 Kullanıcı kategorileri getiriliyor, UserId:', userId);
+    this.logger.debug('Kullanıcı kategorileri getiriliyor', { userId }, 'CategoryService');
 
     return this.http.get<BaseResponse<CategoryViewModel[]>>(`${this.apiUrl}/user/${userId}`).pipe(
       map(response => {
-        console.log('🔄 CategoryService.getCategoriesByUserId - Raw Response:', response);
+        this.logger.debug('Raw Response', { response }, 'CategoryService');
         
         // İşlem başarılı mı ve value var mı kontrol et
         if (BaseResponseHelper.isSuccessWithValue(response)) {
-          console.log('✅ Response başarılı ve value mevcut');
-          console.log(`📊 Kullanıcı ${userId} için ${response.value.length} kategori bulundu`);
+          this.logger.info('Kullanıcı kategorileri başarıyla yüklendi', { userId, count: response.value.length }, 'CategoryService');
           return response.value;
         }
         
         // İşlem başarısız ise hata fırlat
         if (!response.isSuccess) {
           const errorMessage = BaseResponseHelper.getAllErrors(response);
-          console.error('❌ Backend hatası:', errorMessage);
+          this.logger.error('Backend hatası', { errorMessage, userId }, 'CategoryService');
           throw new Error(errorMessage || 'Kullanıcı kategorileri getirilemedi');
         }
         
         // Value yoksa boş array dön
-        console.warn('⚠️ Response başarılı ama value yok, boş array dönüyor');
+        this.logger.warn('Response başarılı ama value yok', { response, userId }, 'CategoryService');
         return [];
       }),
       catchError(error => {
-        console.error('❌ Kullanıcı kategorileri getirme hatası:', error);
-        console.error('📄 Error response:', error.error);
+        this.logger.error('Kullanıcı kategorileri getirme hatası', { error, userId, status: error.status }, 'CategoryService');
         
         // 400 Bad Request - Validation hatası
         if (error.status === 400) {
           if (error.error && error.error.hasValidationErrors) {
             const errorMessage = BaseResponseHelper.getAllErrors(error.error);
-            console.error('❌ Validation hatası:', errorMessage);
+            this.logger.error('Validation hatası', { errorMessage }, 'CategoryService');
             throw new Error(errorMessage || 'Geçersiz kullanıcı ID\'si');
           }
           
@@ -153,7 +152,7 @@ export class CategoryService {
         if (error.status === 404) {
           if (error.error && !error.error.isSuccess) {
             const errorMessage = BaseResponseHelper.getAllErrors(error.error);
-            console.error('❌ Backend hatası:', errorMessage);
+            this.logger.error('Kullanıcı bulunamadı', { errorMessage, userId }, 'CategoryService');
             throw new Error(errorMessage || 'Kullanıcı bulunamadı');
           }
           throw new Error('Kullanıcı bulunamadı. Kullanıcı mevcut olmayabilir.');
@@ -207,39 +206,40 @@ export class CategoryService {
    */
   deleteCategory(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`, {
-      // observe: 'response' kullanarak tam HTTP response'u alıyoruz
-      // Bu sayede 204 status code'u kontrol edebiliriz
+      // 1) Angular’ın HttpClient servisi varsayılan olarak yalnızca response body’yi 
+      // döndürür. HTTP status code, headers gibi meta bilgiler gelmez.
+      // 2) observe: 'response' kullanarak sadece body’yi değil,
+      // tüm HttpResponse objesini alıyoruz
       observe: 'response'
     }).pipe(
       map(response => {
-        console.log('🗑️ Delete Response:', response);
-        console.log('📊 Status Code:', response.status);
+        this.logger.debug('Delete Response', { status: response.status, categoryId: id }, 'CategoryService');
         
         // 204 No Content = Başarılı silme
         if (response.status === 204) {
-          console.log('✅ Kategori başarıyla silindi (204 No Content)');
+          this.logger.info('Kategori başarıyla silindi (204 No Content)', { categoryId: id }, 'CategoryService');
           return; // void dönüyoruz
         }
         
         // 200 OK da olabilir (bazı backend'ler 200 döner)
         if (response.status === 200) {
-          console.log('✅ Kategori başarıyla silindi (200 OK)');
+          this.logger.info('Kategori başarıyla silindi (200 OK)', { categoryId: id }, 'CategoryService');
           return;
         }
         
         // Beklenmeyen durum
-        console.warn('⚠️ Beklenmeyen status code:', response.status);
+        this.logger.warn('Beklenmeyen status code', { status: response.status, categoryId: id }, 'CategoryService');
         return;
       }),
       catchError(error => {
-        console.error('❌ Kategori silme hatası:', error);
+        this.logger.error('Kategori silme hatası', { error, categoryId: id, status: error.status }, 'CategoryService');
         
         // 404 Not Found - Kategori bulunamadı
         if (error.status === 404) {
           // Backend BaseResponse dönüyor
           if (error.error && !error.error.isSuccess) {
             const errorMessage = BaseResponseHelper.getAllErrors(error.error);
-            console.error('❌ Backend hatası:', errorMessage);
+            this.logger.error('Backend hatası', { errorMessage }, 'CategoryService');
             throw new Error(errorMessage || 'Kategori bulunamadı');
           }
           throw new Error('Kategori bulunamadı');
@@ -318,7 +318,7 @@ export class CategoryService {
     const userId = this.userService.getUserIdFromToken();
     
     if (!userId) {
-      console.error('❌ UserId alınamadı. Lütfen giriş yapın.');
+      this.logger.error('UserId alınamadı', undefined, 'CategoryService');
       return throwError(() => new Error('Yetkilendirme hatası. Lütfen tekrar giriş yapın.'));
     }
 
@@ -329,10 +329,7 @@ export class CategoryService {
       userId: userId  // JWT token'dan alınan gerçek userId
     };
 
-    console.log('➕ Category Create Request:', {
-      createData,
-      requestBody
-    });
+    this.logger.debug('Category Create Request', { createData, requestBody }, 'CategoryService');
 
     return this.http.post<BaseResponse<number>>(this.apiUrl, requestBody, {
       // observe: 'response' kullanarak tam HTTP response'u alıyoruz
@@ -340,9 +337,7 @@ export class CategoryService {
       observe: 'response'
     }).pipe(
       map(response => {
-        console.log('➕ Create Response:', response);
-        console.log('📊 Status Code:', response.status);
-        console.log('📍 Location Header:', response.headers.get('Location'));
+        this.logger.debug('Create Response', { status: response.status, location: response.headers.get('Location') }, 'CategoryService');
         
         // Response body'yi al
         const body = response.body;
@@ -352,18 +347,18 @@ export class CategoryService {
           // BaseResponse<number> kontrolü
           if (body && BaseResponseHelper.isSuccessWithValue(body)) {
             const categoryId = body.value;
-            console.log('✅ Kategori başarıyla oluşturuldu (201 Created), ID:', categoryId);
+            this.logger.info('Kategori başarıyla oluşturuldu (201 Created)', { categoryId }, 'CategoryService');
             
             // Başarı mesajı varsa logla
             if (body.successes && body.successes.length > 0) {
-              console.log('📝 Success Messages:', body.successes.join(', '));
+              this.logger.debug('Success Messages', { messages: body.successes }, 'CategoryService');
             }
             
             return categoryId;
           }
           
           // Body yok ama 201 dönmüş (beklenmeyen durum)
-          console.warn('⚠️ 201 Created ama response body yok veya geçersiz');
+          this.logger.warn('201 Created ama response body yok', undefined, 'CategoryService');
           throw new Error('Kategori oluşturuldu ancak ID alınamadı');
         }
         
@@ -371,25 +366,24 @@ export class CategoryService {
         if (response.status === 200) {
           if (body && BaseResponseHelper.isSuccessWithValue(body)) {
             const categoryId = body.value;
-            console.log('✅ Kategori başarıyla oluşturuldu (200 OK), ID:', categoryId);
+            this.logger.info('Kategori başarıyla oluşturuldu (200 OK)', { categoryId }, 'CategoryService');
             return categoryId;
           }
         }
         
         // Beklenmeyen durum
-        console.warn('⚠️ Beklenmeyen status code:', response.status);
+        this.logger.warn('Beklenmeyen status code', { status: response.status }, 'CategoryService');
         throw new Error('Kategori oluşturuldu ancak beklenmeyen yanıt alındı');
       }),
       catchError(error => {
-        console.error('❌ Kategori oluşturma hatası:', error);
-        console.error('📄 Error response:', error.error);
+        this.logger.error('Kategori oluşturma hatası', { error, status: error.status }, 'CategoryService');
         
         // 400 Bad Request - Validation hatası
         if (error.status === 400) {
           if (error.error && error.error.hasValidationErrors) {
             // Validation errors'ı göster
             const errorMessage = BaseResponseHelper.getAllErrors(error.error);
-            console.error('❌ Validation hatası:', errorMessage);
+            this.logger.error('Validation hatası', { errorMessage }, 'CategoryService');
             throw new Error(errorMessage || 'Geçersiz veri girdiniz');
           }
           
@@ -488,7 +482,7 @@ export class CategoryService {
     const userId = this.userService.getUserIdFromToken();
     
     if (!userId) {
-      console.error('❌ UserId alınamadı. Lütfen giriş yapın.');
+      this.logger.error('UserId alınamadı', undefined, 'CategoryService');
       return throwError(() => new Error('Yetkilendirme hatası. Lütfen tekrar giriş yapın.'));
     }
 
@@ -500,46 +494,40 @@ export class CategoryService {
       description: updateData.description ?? null  // undefined ise null yap
     };
 
-    console.log('✏️ Category Update Request:', {
-      id,
-      updateData,
-      requestBody
-    });
+    this.logger.debug('Category Update Request', { id, updateData, requestBody }, 'CategoryService');
 
     return this.http.put<void>(`${this.apiUrl}/${id}`, requestBody, {
       // observe: 'response' kullanarak tam HTTP response'u alıyoruz
       observe: 'response'
     }).pipe(
       map(response => {
-        console.log('✏️ Update Response:', response);
-        console.log('📊 Status Code:', response.status);
+        this.logger.debug('Update Response', { status: response.status, categoryId: id }, 'CategoryService');
         
         // 204 No Content = Başarılı güncelleme
         if (response.status === 204) {
-          console.log('✅ Kategori başarıyla güncellendi (204 No Content)');
+          this.logger.info('Kategori başarıyla güncellendi (204 No Content)', { categoryId: id }, 'CategoryService');
           return; // void dönüyoruz
         }
         
         // 200 OK da olabilir
         if (response.status === 200) {
-          console.log('✅ Kategori başarıyla güncellendi (200 OK)');
+          this.logger.info('Kategori başarıyla güncellendi (200 OK)', { categoryId: id }, 'CategoryService');
           return;
         }
         
         // Beklenmeyen durum
-        console.warn('⚠️ Beklenmeyen status code:', response.status);
+        this.logger.warn('Beklenmeyen status code', { status: response.status, categoryId: id }, 'CategoryService');
         return;
       }),
       catchError(error => {
-        console.error('❌ Kategori güncelleme hatası:', error);
-        console.error('📄 Error response:', error.error);
+        this.logger.error('Kategori güncelleme hatası', { error, categoryId: id, status: error.status }, 'CategoryService');
         
         // 400 Bad Request - Validation hatası
         if (error.status === 400) {
           if (error.error && error.error.hasValidationErrors) {
             // Validation errors'ı göster
             const errorMessage = BaseResponseHelper.getAllErrors(error.error);
-            console.error('❌ Validation hatası:', errorMessage);
+            this.logger.error('Validation hatası', { errorMessage }, 'CategoryService');
             throw new Error(errorMessage || 'Geçersiz veri girdiniz');
           }
           
@@ -556,7 +544,7 @@ export class CategoryService {
         if (error.status === 404) {
           if (error.error && !error.error.isSuccess) {
             const errorMessage = BaseResponseHelper.getAllErrors(error.error);
-            console.error('❌ Backend hatası:', errorMessage);
+            this.logger.error('Kategori bulunamadı', { errorMessage }, 'CategoryService');
             throw new Error(errorMessage || 'Kategori bulunamadı');
           }
           throw new Error('Kategori bulunamadı. Kategori silinmiş veya mevcut olmayabilir.');
@@ -566,7 +554,7 @@ export class CategoryService {
         if (error.status === 409) {
           if (error.error && !error.error.isSuccess) {
             const errorMessage = BaseResponseHelper.getAllErrors(error.error);
-            console.error('❌ Duplicate name hatası:', errorMessage);
+            this.logger.error('Duplicate name hatası', { errorMessage }, 'CategoryService');
             throw new Error(errorMessage || 'Bu isimde bir kategori zaten mevcut');
           }
           throw new Error('Bu isimde bir kategori zaten mevcut');

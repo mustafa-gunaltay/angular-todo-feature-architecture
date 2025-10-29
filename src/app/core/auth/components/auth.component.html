@@ -1,0 +1,57 @@
+<div class="auth-page">
+  <div class="container page">
+    <div class="row">
+      <div class="col-md-6 offset-md-3 col-xs-12">
+        <h1 class="text-xs-center">{{ title }}</h1>
+        <p class="text-xs-center">
+          @if (authType === "register") {
+            <a [routerLink]="['/login']">Have an account?</a>
+          }
+
+          @if (authType === "login") {
+            <a [routerLink]="['/register']">Need an account?</a>
+          }
+        </p>
+        
+        <!-- Error display -->
+        <app-list-errors [errors]="errors" />
+        
+        <!-- Auth Form -->
+        <form [formGroup]="authForm" (ngSubmit)="submitForm()">
+          <fieldset [disabled]="isSubmitting">
+            <!-- Email Field -->
+            <fieldset class="form-group">
+              <input
+                formControlName="email"
+                placeholder="Email"
+                class="form-control form-control-lg"
+                type="email"
+                autocomplete="email"
+              />
+            </fieldset>
+            
+            <!-- Password Field -->
+            <fieldset class="form-group">
+              <input
+                formControlName="password"
+                placeholder="Password"
+                class="form-control form-control-lg"
+                type="password"
+                autocomplete="current-password"
+              />
+            </fieldset>
+            
+            <!-- Submit Button -->
+            <button
+              class="btn btn-lg btn-primary pull-xs-right"
+              [disabled]="!authForm.valid || isSubmitting"
+              type="submit"
+            >
+              {{ isSubmitting ? 'Loading...' : title }}
+            </button>
+          </fieldset>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

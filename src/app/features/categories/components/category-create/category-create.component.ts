@@ -39,6 +39,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import { CategoryService } from '../../services/category.service';
 import { Errors } from '../../../../core/models/errors.model';
 import { ListErrorsComponent } from '../../../../shared/components/list-errors/list-errors.component';
+import { LoggerService } from '../../../../core/logging';
 
 /**
  * Category Form Interface
@@ -110,6 +111,7 @@ export class CategoryCreateComponent implements OnInit {
   // Modern approach: inject() fonksiyonu ile DI
   private readonly categoryService = inject(CategoryService);
   private readonly router = inject(Router);
+  private readonly logger = inject(LoggerService);
   
   // Memory leak prevention: Component destroy olunca otomatik cleanup
   private readonly destroyRef = inject(DestroyRef);
@@ -125,7 +127,7 @@ export class CategoryCreateComponent implements OnInit {
    * Best Practice: Constructor'da değil ngOnInit'te initialization yapılır
    */
   ngOnInit(): void {
-    console.log('🔄 CategoryCreateComponent initialized');
+    this.logger.debug('CategoryCreateComponent initialized');
     this.initializeForm();
   }
   
@@ -158,7 +160,12 @@ export class CategoryCreateComponent implements OnInit {
       })
     });
     
-    console.log('✅ Form initialized with validation rules');
+    this.logger.debug('Form initialized with validation rules', {
+      validations: {
+        name: 'required, maxLength(100)',
+        description: 'required, maxLength(500)'
+      }
+    });
   }
   
   // ==========================================================================
@@ -177,7 +184,13 @@ export class CategoryCreateComponent implements OnInit {
   submitForm(): void {
     // Form invalid ise submit etme
     if (this.categoryForm.invalid) {
-      console.warn('⚠️ Form invalid, tüm alanları kontrol edin');
+      this.logger.warn('Form invalid - validation hatası', {
+        errors: this.categoryForm.errors,
+        controls: {
+          name: this.categoryForm.controls.name.errors,
+          description: this.categoryForm.controls.description.errors
+        }
+      });
       
       // Tüm kontrolları "touched" yap ki validation mesajları görünsün
       Object.values(this.categoryForm.controls).forEach(control => {
@@ -198,20 +211,20 @@ export class CategoryCreateComponent implements OnInit {
       description: this.categoryForm.value.description!
     };
     
-    console.log('➕ Creating category:', formData);
+    this.logger.info('Kategori oluşturuluyor', { formData });
     
     // Backend'e kategori oluşturma isteği gönder
     this.categoryService.createCategory(formData)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (categoryId) => {
-          console.log('✅ Kategori başarıyla oluşturuldu, ID:', categoryId);
+          this.logger.info('Kategori başarıyla oluşturuldu', { categoryId });
           
           // Yeni kategorinin detay sayfasına yönlendir
           void this.router.navigate(['/categories', categoryId]);
         },
         error: (err) => {
-          console.error('❌ Kategori oluşturma hatası:', err);
+          this.logger.error('Kategori oluşturma hatası', { error: err });
           
           // Hataları göster (ListErrorsComponent ile)
           this.errors = this.handleError(err);
@@ -230,7 +243,7 @@ export class CategoryCreateComponent implements OnInit {
    * Validation errors veya genel hata mesajlarını ayırır
    */
   private handleError(error: any): Errors {
-    console.log('🔍 handleError çağrıldı:', error);
+    this.logger.debug('handleError çağrıldı', { error });
     
     const errors: Errors = {};
 
@@ -291,7 +304,7 @@ export class CategoryCreateComponent implements OnInit {
    * İptal butonuna tıklandığında kategoriler sayfasına dön
    */
   cancel(): void {
-    console.log('❌ Kategori oluşturma iptal edildi');
+    this.logger.debug('Kategori oluşturma iptal edildi');
     void this.router.navigate(['/categories']);
   }
 }

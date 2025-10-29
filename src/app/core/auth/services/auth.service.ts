@@ -1,5 +1,18 @@
 import { Injectable } from '@angular/core';
 
+/**
+ * Auth Service
+ * 
+ * JWT Token yönetiminden sorumlu servis
+ * 
+ * Sorumluluklar:
+ * - Token'ı localStorage'a kaydetme
+ * - Token'ı localStorage'dan okuma
+ * - Token'ı localStorage'dan silme
+ * - Token varlık kontrolü
+ * 
+ * Not: Login, Register, Logout işlemleri UserService'te yapılır
+ */
 @Injectable({
   providedIn: 'root'
 })
@@ -33,14 +46,5 @@ export class AuthService {
   isAuthenticated(): boolean {
     const token = this.getToken();
     return token !== null && token.length > 0;
-  }
-
-
-
-  /**
-   * Logout - token'ı temizle
-   */
-  logout(): void {
-    this.removeToken();
   }
 }

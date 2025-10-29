@@ -45,6 +45,7 @@ import { ListErrorsComponent } from '../../../../shared/components/list-errors/l
 // CORE MODELS
 // ============================================================================
 import { Errors } from '../../../../core/models/errors.model';
+import { LoggerService } from '../../../../core/logging';
 
 /**
  * Category Detail Component (Page Component)
@@ -99,6 +100,7 @@ export class CategoryDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly logger = inject(LoggerService);
 
   // ==========================================================================
   // LIFECYCLE HOOKS
@@ -112,12 +114,11 @@ export class CategoryDetailComponent implements OnInit {
     // Route parametresinden ID'yi al (string olarak gelir)
     const categoryId = this.route.snapshot.params['id'];
     
-    console.log('📋 Category Detail Component initialized');
-    console.log('🔗 Route parameter ID:', categoryId);
+    this.logger.debug('CategoryDetailComponent initialized', { categoryId });
     
     // ID geçerli mi kontrol et
     if (!categoryId || isNaN(Number(categoryId))) {
-      console.error('❌ Geçersiz kategori ID\'si:', categoryId);
+      this.logger.error('Geçersiz kategori ID\'si', { categoryId });
       this.errors = { errors: ['Geçersiz kategori ID\'si'] };
       return;
     }
@@ -139,12 +140,12 @@ export class CategoryDetailComponent implements OnInit {
     this.loading = true;
     this.errors = null;
 
-    console.log('🔄 Kategori detayı yükleniyor, ID:', id);
+    this.logger.debug('Kategori detayı yükleniyor', { id });
 
     this.categoryService.getCategoryById(id)
       .pipe(
         catchError((err) => {
-          console.error('❌ Kategori detay yükleme hatası:', err);
+          this.logger.error('Kategori detay yükleme hatası', { id, error: err });
           this.errors = this.handleError(err);
           this.loading = false;
           return throwError(() => err);
@@ -153,12 +154,12 @@ export class CategoryDetailComponent implements OnInit {
       )
       .subscribe({
         next: (category) => {
-          console.log('✅ Kategori detayı başarıyla yüklendi:', category);
+          this.logger.info('Kategori detayı başarıyla yüklendi', { category });
           this.category = category;
           this.loading = false;
         },
         error: (error) => {
-          console.error('❌ Subscribe error:', error);
+          this.logger.error('Subscribe error', { error });
           this.loading = false;
         }
       });
@@ -234,7 +235,7 @@ export class CategoryDetailComponent implements OnInit {
    * Kategoriler listesine geri dön
    */
   goBack(): void {
-    console.log('⬅️ Kategoriler listesine dönülüyor');
+    this.logger.debug('Kategoriler listesine dönülüyor');
     void this.router.navigate(['/categories']);
   }
 
@@ -243,7 +244,7 @@ export class CategoryDetailComponent implements OnInit {
    */
   editCategory(): void {
     if (this.category) {
-      console.log('✏️ Kategori düzenleme sayfasına git:', this.category.id);
+      this.logger.debug('Kategori düzenleme sayfasına git', { categoryId: this.category.id });
       void this.router.navigate(['/categories', this.category.id, 'edit']);
     }
   }
@@ -261,16 +262,18 @@ export class CategoryDetailComponent implements OnInit {
     this.loading = true;
     this.errors = null;
 
+    this.logger.info('Kategori siliniyor', { categoryId: this.category.id, categoryName: this.category.name });
+
     this.categoryService.deleteCategory(this.category.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          console.log('✅ Kategori başarıyla silindi:', this.category!.name);
+          this.logger.info('Kategori başarıyla silindi', { categoryName: this.category!.name });
           // Silme başarılı, listeye dön
           void this.router.navigate(['/categories']);
         },
         error: (error) => {
-          console.error('❌ Kategori silme hatası:', error);
+          this.logger.error('Kategori silme hatası', { error });
           this.errors = this.handleError(error);
           this.loading = false;
         }

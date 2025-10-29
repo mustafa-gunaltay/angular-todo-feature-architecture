@@ -2,6 +2,11 @@ import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Errors } from '../../../core/models/errors.model';
 
+// NOT: takeUntilDestroyed yapilan her bir subscription'i component yok oldugunda
+// otomatik unsubscribe edererek memory leak'i onler.
+// takeUntilDestroyed gerekmez cunku burada yapilan bir subscription yok
+// dolayisiyla memory leak olmamasi icin unsubscribe islemi de gerekmiyor
+
 @Component({
   selector: 'app-list-errors',
   standalone: true,

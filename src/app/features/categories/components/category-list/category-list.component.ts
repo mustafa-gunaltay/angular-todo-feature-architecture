@@ -70,10 +70,12 @@ import { UserService } from '../../../../core/auth/services/user.service';
 import { UserInfo } from '../../../user/models/user.model';
 
 // ============================================================================
-// CORE MODELS
+// CORE IMPORTS
 // ============================================================================
 // Errors: ListErrorsComponent ile uyumlu hata modeli
 import { Errors } from '../../../../core/models/errors.model';
+// LoggerService: Merkezi loglama servisi
+import { LoggerService } from '../../../../core/logging';
 
 // ============================================================================
 // COMPONENT DECORATOR (Component Tanımlayıcı)
@@ -148,6 +150,7 @@ export class CategoryListComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly userService = inject(UserService);
   private readonly router = inject(Router);
+  private readonly logger = inject(LoggerService);
   
   // Memory leak prevention: Component destroy olunca otomatik cleanup
   private readonly destroyRef = inject(DestroyRef);
@@ -187,7 +190,7 @@ export class CategoryListComponent implements OnInit {
     ])
       .pipe(
         catchError((err) => {
-          console.error('❌ Veri yükleme hatası:', err);
+          this.logger.error('Veri yükleme hatası', { error: err }, 'CategoryListComponent');
           this.errors = this.handleError(err);
           this.loading = false;
           // Kritik hatalarda ana sayfaya yönlendir (opsiyonel)
@@ -198,9 +201,7 @@ export class CategoryListComponent implements OnInit {
       )
       .subscribe({
         next: ([categories]) => { // , currentUser eklenmeli ileride
-          console.log('✅ Veriler başarıyla yüklendi');
-          console.log('📦 Kategori sayısı:', categories.length);
-          // console.log('👤 Mevcut kullanıcı:', currentUser);
+          this.logger.info('Veriler başarıyla yüklendi', { count: categories.length }, 'CategoryListComponent');
           
           this.categories = categories;
           // this.currentUser = currentUser;
@@ -208,7 +209,7 @@ export class CategoryListComponent implements OnInit {
         },
         error: (error) => {
           // catchError'dan sonra buraya düşme durumu
-          console.error('❌ Subscribe error:', error);
+          this.logger.error('Subscribe error', { error }, 'CategoryListComponent');
           this.loading = false;
         }
       });
@@ -254,7 +255,7 @@ export class CategoryListComponent implements OnInit {
    * Validation errors veya genel hata mesajlarını ayırır
    */
   private handleError(error: any): Errors {
-    console.log('🔍 handleError çağrıldı:', error);
+    this.logger.debug('handleError çağrıldı', { error }, 'CategoryListComponent');
     
     const errors: Errors = {};
 
@@ -296,8 +297,7 @@ export class CategoryListComponent implements OnInit {
    * @param category - Detayı gösterilecek kategori
    */
   viewCategory(category: CategoryViewModel): void {
-    console.log('📋 Kategori detayına git:', category);
-    console.log('🔗 Navigating to:', `/categories/${category.id}`);
+    this.logger.debug('Kategori detayına gidiliyor', { categoryId: category.id, categoryName: category.name }, 'CategoryListComponent');
     
     // Detay sayfasına yönlendir
     void this.router.navigate(['/categories', category.id]);
@@ -327,7 +327,7 @@ export class CategoryListComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          console.log('✅ Kategori başarıyla silindi:', category.name);
+          this.logger.info('Kategori başarıyla silindi', { categoryId: category.id, categoryName: category.name }, 'CategoryListComponent');
           
           // Optimistic update: Listeden çıkar
           // Backend'e tekrar istek atmadan UI'ı güncelle
@@ -339,7 +339,7 @@ export class CategoryListComponent implements OnInit {
           // this.successMessage = `"${category.name}" kategorisi silindi`;
         },
         error: (error) => {
-          console.error('❌ Kategori silme hatası:', error);
+          this.logger.error('Kategori silme hatası', { error, categoryId: category.id, categoryName: category.name }, 'CategoryListComponent');
           
           // Hata mesajını state'e kaydet (UI'da gösterilecek)
           this.errors = this.handleError(error);

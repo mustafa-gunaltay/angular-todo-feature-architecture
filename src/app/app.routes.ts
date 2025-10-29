@@ -7,6 +7,16 @@ export const routes: Routes = [
     pathMatch: 'full'
   },
   {
+    // Login sayfası: /login
+    path: 'login',
+    loadComponent: () => import('./core/auth/components/auth.component')
+  },
+  {
+    // Register sayfası: /register
+    path: 'register',
+    loadComponent: () => import('./core/auth/components/auth.component')
+  },
+  {
     path: 'categories',
     children: [
       {

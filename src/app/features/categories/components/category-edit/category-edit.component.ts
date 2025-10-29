@@ -42,6 +42,7 @@ import { CategoryService } from '../../services/category.service';
 import { CategoryViewModel } from '../../models/category-view.model';
 import { Errors } from '../../../../core/models/errors.model';
 import { ListErrorsComponent } from '../../../../shared/components/list-errors/list-errors.component';
+import { LoggerService } from '../../../../core/logging';
 
 /**
  * Category Edit Component (Page Component)
@@ -109,6 +110,7 @@ export class CategoryEditComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly logger = inject(LoggerService);
 
   // ==========================================================================
   // COMPUTED PROPERTIES
@@ -149,12 +151,11 @@ export class CategoryEditComponent implements OnInit {
     // Route parametresinden ID'yi al
     const categoryId = this.route.snapshot.params['id'];
     
-    console.log('✏️ Category Edit Component initialized');
-    console.log('🔗 Route parameter ID:', categoryId);
+    this.logger.debug('CategoryEditComponent initialized', { categoryId });
     
     // ID geçerli mi kontrol et
     if (!categoryId || isNaN(Number(categoryId))) {
-      console.error('❌ Geçersiz kategori ID\'si:', categoryId);
+      this.logger.error('Geçersiz kategori ID\'si', { categoryId });
       this.errors = { errors: ['Geçersiz kategori ID\'si'] };
       return;
     }
@@ -180,7 +181,12 @@ export class CategoryEditComponent implements OnInit {
       description: ['', [Validators.maxLength(400)]]
     });
 
-    console.log('📝 Edit form initialized');
+    this.logger.debug('Edit form initialized', {
+      validations: {
+        name: 'required, minLength(1), maxLength(200)',
+        description: 'maxLength(400)'
+      }
+    });
   }
 
   // ==========================================================================
@@ -194,12 +200,12 @@ export class CategoryEditComponent implements OnInit {
     this.loading = true;
     this.errors = null;
 
-    console.log('🔄 Kategori yükleniyor, ID:', id);
+    this.logger.debug('Kategori yükleniyor', { id });
 
     this.categoryService.getCategoryById(id)
       .pipe(
         catchError((err) => {
-          console.error('❌ Kategori yükleme hatası:', err);
+          this.logger.error('Kategori yükleme hatası', { id, error: err });
           this.errors = { errors: [this.getErrorMessage(err)] };
           this.loading = false;
           return throwError(() => err);
@@ -208,7 +214,7 @@ export class CategoryEditComponent implements OnInit {
       )
       .subscribe({
         next: (category) => {
-          console.log('✅ Kategori başarıyla yüklendi:', category);
+          this.logger.info('Kategori başarıyla yüklendi', { category });
           this.category = category;
           this.populateForm(category);
           this.loading = false;
@@ -229,7 +235,7 @@ export class CategoryEditComponent implements OnInit {
     // Böylece kullanıcı değişiklik yapmadan kaydet butonunu görmez
     this.editForm.markAsPristine();
 
-    console.log('✅ Form dolduruldu:', this.editForm.value);
+    this.logger.debug('Form dolduruldu', { formValue: this.editForm.value });
   }
 
   // ==========================================================================
@@ -247,7 +253,11 @@ export class CategoryEditComponent implements OnInit {
   onSubmit(): void {
     // Guard: Form geçersiz veya değişmemiş ise işlem yapma
     if (!this.isFormValid || !this.isFormDirty || !this.category) {
-      console.warn('⚠️ Form geçersiz veya değişmemiş');
+      this.logger.warn('Form geçersiz veya değişmemiş', {
+        isValid: this.isFormValid,
+        isDirty: this.isFormDirty,
+        hasCategory: !!this.category
+      });
       return;
     }
 
@@ -263,16 +273,22 @@ export class CategoryEditComponent implements OnInit {
     // name değişti mi?
     if (formValue.name !== this.category.name) {
       updateData.name = formValue.name;
-      console.log('📝 Name değişti:', this.category.name, '->', formValue.name);
+      this.logger.debug('Name değişti', { 
+        old: this.category.name, 
+        new: formValue.name 
+      });
     }
 
     // description değişti mi?
     if (formValue.description !== this.category.description) {
       updateData.description = formValue.description;
-      console.log('📝 Description değişti:', this.category.description, '->', formValue.description);
+      this.logger.debug('Description değişti', { 
+        old: this.category.description, 
+        new: formValue.description 
+      });
     }
 
-    console.log('💾 Kategori güncelleniyor:', {
+    this.logger.info('Kategori güncelleniyor', {
       id: this.category.id,
       updateData
     });
@@ -282,12 +298,12 @@ export class CategoryEditComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          console.log('✅ Kategori başarıyla güncellendi');
+          this.logger.info('Kategori başarıyla güncellendi', { categoryId: this.category!.id });
           // Başarılı ise detail sayfasına yönlendir
           void this.router.navigate(['/categories', this.category!.id]);
         },
         error: (error) => {
-          console.error('❌ Kategori güncelleme hatası:', error);
+          this.logger.error('Kategori güncelleme hatası', { error });
           this.handleError(error);
           this.submitting = false;
         }
@@ -377,7 +393,7 @@ export class CategoryEditComponent implements OnInit {
       }
     }
 
-    console.log('❌ Güncelleme iptal edildi, detail sayfasına dönülüyor');
+    this.logger.debug('Güncelleme iptal edildi, detail sayfasına dönülüyor');
     void this.router.navigate(['/categories', this.category.id]);
   }
 }
