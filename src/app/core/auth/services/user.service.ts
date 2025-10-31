@@ -3,9 +3,10 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, throwError } from 'rxjs';
 import { map, distinctUntilChanged, tap, catchError, switchMap } from 'rxjs/operators';
 import { Router } from '@angular/router';
-import { AuthService } from './auth.service';
+import { JwtService } from './jwt.service';
 import { LoggerService } from '../../logging';
-import { User, LoginRequest, RegisterRequest, AuthResponse } from '../models/user.model';
+import { User } from '../models/user.model';
+import { LoginRequest, RegisterRequest } from '../models/request';
 import { BaseResponse } from '../../models/base-response.model';
 import { environment } from '../../../../environments/environment';
 
@@ -22,22 +23,15 @@ import { environment } from '../../../../environments/environment';
  * - Current user state'ini yönetme (BehaviorSubject)
  * - Authentication durumunu observable olarak sunma
  * 
- * AuthService'ten ayrıldı (Separation of Concerns):
- * - AuthService: Token yönetimi (set, get, remove, isAuthenticated)
+ * JwtService'ten ayrıldı (Separation of Concerns):
+ * - JwtService: Token yönetimi (set, get, remove, isAuthenticated)
  * - UserService: Kullanıcı bilgisi yönetimi (userId, email extraction, user state)
  */
 @Injectable({
   providedIn: 'root'
 })
 export class UserService {
-  // Services
-  private readonly authService = inject(AuthService);
-  private readonly logger = inject(LoggerService);
-  private readonly http = inject(HttpClient);
-  private readonly router = inject(Router);
   
-  private readonly API_URL = environment.apiUrl;
-
   /**
    * Private BehaviorSubject - Sadece bu servis içinde kullanılır
    * User state'ini tutar ve değişiklikleri yayınlar
@@ -60,35 +54,74 @@ export class UserService {
     map((user) => !!user)
   );
 
+
+  // Services
+  private readonly JwtService = inject(JwtService);
+  private readonly logger = inject(LoggerService);
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  
+  
   /**
    * ASP.NET Core Identity JWT Claim Constants
    */
   private readonly CLAIM_NAME_IDENTIFIER = 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier';
   private readonly CLAIM_EMAIL = 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress';
 
-  /**
-   * Constructor - Uygulama başladığında token varsa user'ı yükle
-   */
+  private readonly API_URL = environment.apiUrl;
+
+  // ==========================================================================
+  // CONSTRUCTOR - Sayfa yenilendiğinde token'dan user'ı restore et
+  // ==========================================================================
   constructor() {
-    this.loadUserFromToken();
+    this.initializeUserFromToken();
   }
 
   /**
-   * Token'dan user bilgilerini yükle ve BehaviorSubject'e set et
-   * Uygulama başlangıcında ve login sonrası çağrılır
+   * Token varsa otomatik user bilgilerini yükle
+   * Sayfa yenilendiğinde user state'ini restore eder
+   * 
+   * Bu metod constructor'da çalışır ve:
+   * 1. Token var mı kontrol eder
+   * 2. Token'dan userId ve email'i parse eder
+   * 3. User state'ini set eder (currentUserSubject.next(user))
+   * 
+   * Böylece CategoryListComponent yüklendiğinde currentUser Observable'ı
+   * ilk emitte NULL yerine USER nesnesi yayınlar.
+   * 
+   * Pattern: Token-based State Restoration
+   * - Sayfa yenilendiğinde localStorage'dan token alınır
+   * - Token parse edilir ve user bilgileri çıkarılır
+   * - BehaviorSubject'e user emit edilir
+   * - Component'ler hemen user bilgisine erişebilir
    */
-  private loadUserFromToken(): void {
+  private initializeUserFromToken(): void {
+    const token = this.JwtService.getToken();
+    
+    if (!token) {
+      this.logger.debug('Token bulunamadı, user state null kalacak', {}, 'UserService');
+      return;
+    }
+
+    this.logger.debug('Token bulundu, user bilgileri restore ediliyor...', {}, 'UserService');
+
+    // Token'dan user bilgilerini parse et
     const userId = this.getUserIdFromToken();
     const email = this.getEmailFromToken();
 
-    if (userId && email) {
-      const user: User = { id: userId, email };
-      this.currentUserSubject.next(user);
-      this.logger.info('User token\'dan yüklendi', { userId, email });
-    } else {
-      this.currentUserSubject.next(null);
+    if (!userId || !email) {
+      this.logger.warn('Token geçersiz, temizleniyor', {}, 'UserService');
+      this.JwtService.removeToken();
+      return;
     }
+
+    // User state'ini set et (BehaviorSubject'e user'ı emit et)
+    const user: User = { id: userId, email };
+    this.currentUserSubject.next(user);
+
+    this.logger.info('User state token\'dan restore edildi', { userId, email }, 'UserService');
   }
+
 
   /**
    * User state'ini set et (login sonrası kullanılır)
@@ -100,20 +133,45 @@ export class UserService {
   }
 
   /**
-   * User state'ini temizle (logout sonrası kullanılır)
-   */
-  purgeUser(): void {
-    this.currentUserSubject.next(null);
-    this.logger.info('User state temizlendi');
-  }
-
-  /**
    * Current user'ın değerini döndür (snapshot)
    * Observable subscribe etmeden mevcut değeri almak için
    */
   getCurrentUserValue(): User | null {
     return this.currentUserSubject.value;
   }
+
+  /**
+   * User state'ini ve JWT token'i temizle (logout sonrası kullanılır)
+   */
+  purgeUser(): void {
+    this.JwtService.removeToken();
+    this.currentUserSubject.next(null);
+    this.logger.info('User state ve JWT token temizlendi');
+  }
+
+
+  /**
+   * Mevcut kullanıcının ID'sini al
+   * Kullanıcı authenticate değilse null döner
+   * 
+   * @returns userId veya null
+   */
+  getCurrentUserId(): number | null {
+    const user = this.currentUserSubject.value;
+    return user?.id ?? null;
+  }
+
+  /**
+   * Mevcut kullanıcının email'ini al
+   * Kullanıcı authenticate değilse null döner
+   * 
+   * @returns email veya null
+   */
+  getCurrentUserEmail(): string | null {
+    const user = this.currentUserSubject.value;
+    return user?.email ?? null;
+  }
+
 
   /**
    * Login işlemi
@@ -171,7 +229,7 @@ export class UserService {
           const token = response.value;
           
           // 1. Token'ı kaydet
-          this.authService.setToken(token);
+          this.JwtService.setToken(token);
           
           // 2. Token'dan user bilgilerini parse et
           const userId = this.getUserIdFromToken();
@@ -322,15 +380,13 @@ export class UserService {
    * @param navigateToLogin - Login sayfasına yönlendirilsin mi? (default: true)
    */
   logout(navigateToLogin: boolean = true): void {
-    // 1. Token'ı temizle
-    this.authService.removeToken();
-    
-    // 2. User state'ini temizle
+
+    // User state'ini null'a cek ve localStorage'dan jwt token'ı sil
     this.purgeUser();
     
     this.logger.info('Logout yapıldı');
     
-    // 3. Login sayfasına yönlendir
+    // Login sayfasına yönlendir
     if (navigateToLogin) {
       this.router.navigate(['/login']);
     }
@@ -353,9 +409,9 @@ export class UserService {
    *   "aud": "TodoBackendClients"
    * }
    */
-  getUserIdFromToken(): number | null {
+  private getUserIdFromToken(): number | null {
     try {
-      const token = this.authService.getToken();
+      const token = this.JwtService.getToken();
       
       if (!token) {
         this.logger.warn('Token bulunamadı - getUserIdFromToken');
@@ -399,9 +455,9 @@ export class UserService {
    * 
    * @returns email (string) veya null
    */
-  getEmailFromToken(): string | null {
+  private getEmailFromToken(): string | null {
     try {
-      const token = this.authService.getToken();
+      const token = this.JwtService.getToken();
       
       if (!token) {
         return null;
@@ -418,6 +474,8 @@ export class UserService {
       const email = payloadObj[this.CLAIM_EMAIL]  // ASP.NET Core Identity
                  || payloadObj.email              // Standard JWT
                  || payloadObj.emailAddress;      // Alternative
+
+      this.logger.info('User email token\'dan alındı', { email }, 'UserService');
 
       return email || null;
     } catch (error) {
@@ -458,35 +516,4 @@ export class UserService {
     }
   }
 
-  /**
-   * Kullanıcının authenticate olup olmadığını ve userId'sinin geçerli olduğunu kontrol et
-   * 
-   * @returns true ise kullanıcı giriş yapmış ve geçerli userId var
-   */
-  isUserAuthenticated(): boolean {
-    const user = this.currentUserSubject.value;
-    return user !== null && user.id > 0;
-  }
-
-  /**
-   * Mevcut kullanıcının ID'sini al
-   * Kullanıcı authenticate değilse null döner
-   * 
-   * @returns userId veya null
-   */
-  getCurrentUserId(): number | null {
-    const user = this.currentUserSubject.value;
-    return user?.id ?? null;
-  }
-
-  /**
-   * Mevcut kullanıcının email'ini al
-   * Kullanıcı authenticate değilse null döner
-   * 
-   * @returns email veya null
-   */
-  getCurrentUserEmail(): string | null {
-    const user = this.currentUserSubject.value;
-    return user?.email ?? null;
-  }
 }

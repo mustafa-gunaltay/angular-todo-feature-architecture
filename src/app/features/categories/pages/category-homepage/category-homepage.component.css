@@ -4,7 +4,7 @@
    .category-homepage-container: HTML'deki ana container div'in class'ı
    
    Bu component bir layout container'dır, minimal stil içerir.
-   Alt componentler (TokenManager, CategoryList) kendi stillerini yönetir.
+   Alt component (CategoryList) kendi stilini yönetir.
    ========================================================================== */
 .category-homepage-container {
   /* Container için padding (içe boşluk) */
@@ -22,23 +22,6 @@
   
   /* Border radius (opsiyonel, yumuşak köşeler) */
   /* border-radius: 8px; */
-}
-
-/* ============================================================================
-   TOKEN MANAGER COMPONENT STİLİ (Token Manager Component Style)
-   ============================================================================
-   app-token-manager: TokenManagerComponent selector'ı
-   
-   display: block;
-   - Component'i block-level element yap
-   - Tam genişlik kaplar
-   
-   margin-bottom: 24px;
-   - Alt component (CategoryList) ile arasında boşluk bırak
-   ========================================================================== */
-app-token-manager {
-  display: block;
-  margin-bottom: 24px;
 }
 
 /* ============================================================================
@@ -73,9 +56,5 @@ app-category-list {
 @media (max-width: 480px) {
   .category-homepage-container {
     padding: 12px;
-  }
-  
-  app-token-manager {
-    margin-bottom: 16px;
   }
 }

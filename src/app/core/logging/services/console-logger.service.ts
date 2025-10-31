@@ -35,11 +35,11 @@ export class ConsoleLoggerService {
    *   level: LogLevel.DEBUG,
    *   message: 'Token alındı',
    *   data: { token: 'abc123' },
-   *   source: 'AuthService',
+   *   source: 'JwtService',
    *   timestamp: new Date()
    * };
    * this.log(entry);
-   * // Output: 🐛 [DEBUG] [AuthService] [14:30:25] Token alındı { token: 'abc123' }
+   * // Output: 🐛 [DEBUG] [JwtService] [14:30:25] Token alındı { token: 'abc123' }
    */
   log(entry: LogEntry): void {
     const emoji = this.getEmoji(entry.level);

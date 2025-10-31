@@ -314,8 +314,8 @@ export class CategoryService {
     name: string, 
     description: string 
   }): Observable<number> {
-    // JWT token'dan userId'yi al
-    const userId = this.userService.getUserIdFromToken();
+    // Suanki kullanicinin userId'sini al
+    const userId = this.userService.getCurrentUserId();
     
     if (!userId) {
       this.logger.error('UserId alınamadı', undefined, 'CategoryService');
@@ -478,8 +478,8 @@ export class CategoryService {
     name?: string | null, 
     description?: string | null 
   }): Observable<void> {
-    // JWT token'dan userId'yi al
-    const userId = this.userService.getUserIdFromToken();
+    // Suanki kullanicinin userId'sinii al
+    const userId = this.userService.getCurrentUserId();
     
     if (!userId) {
       this.logger.error('UserId alınamadı', undefined, 'CategoryService');

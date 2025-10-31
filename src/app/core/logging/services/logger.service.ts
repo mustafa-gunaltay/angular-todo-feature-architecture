@@ -54,7 +54,7 @@ export class LoggerService {
    * @param source - Hangi service/component'ten geldiği (opsiyonel)
    * 
    * @example
-   * this.logger.debug('JWT token alındı', { token: 'eyJhbG...' }, 'AuthService');
+   * this.logger.debug('JWT token alındı', { token: 'eyJhbG...' }, 'JwtService');
    * this.logger.debug('Request body:', { body: requestData });
    */
   debug(message: string, data?: any, source?: string): void {

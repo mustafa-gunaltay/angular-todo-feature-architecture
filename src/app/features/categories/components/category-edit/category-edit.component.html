@@ -14,7 +14,7 @@
 <!-- ============================================================================ -->
 <!-- LOADING SPINNER -->
 <!-- ============================================================================ -->
-<div *ngIf="loading" class="loading-container">
+<div *ngIf="loadingState === LoadingState.LOADING" class="loading-container">
   <nz-spin nzSize="large" nzTip="Kategori yükleniyor..."></nz-spin>
 </div>
 
@@ -22,7 +22,7 @@
 <!-- EDIT FORM CARD -->
 <!-- ============================================================================ -->
 <nz-card 
-  *ngIf="!loading && category"
+  *ngIf="loadingState !== LoadingState.LOADING && category"
   [nzTitle]="cardTitle"
   class="edit-card">
   
@@ -67,7 +67,7 @@
           id="name"
           formControlName="name" 
           placeholder="Örn: İş, Kişisel, Alışveriş" 
-          [disabled]="submitting"
+          [disabled]="submitState === LoadingState.LOADING"
           maxlength="200" />
         
         <!-- Error Template -->
@@ -101,7 +101,7 @@
           id="description"
           formControlName="description" 
           placeholder="Kategori açıklaması (opsiyonel)"
-          [disabled]="submitting"
+          [disabled]="submitState === LoadingState.LOADING"
           [nzAutosize]="{ minRows: 3, maxRows: 6 }"
           maxlength="400">
         </textarea>
@@ -145,7 +145,7 @@
             nzType="default"
             type="button"
             (click)="cancel()"
-            [disabled]="submitting">
+            [disabled]="submitState === LoadingState.LOADING">
             <span nz-icon nzType="close"></span>
             İptal
           </button>
@@ -156,9 +156,9 @@
             nzType="primary"
             type="submit"
             [disabled]="isSaveDisabled"
-            [nzLoading]="submitting">
-            <span nz-icon nzType="save" *ngIf="!submitting"></span>
-            {{ submitting ? 'Kaydediliyor...' : 'Kaydet' }}
+            [nzLoading]="submitState === LoadingState.LOADING">
+            <span nz-icon nzType="save" *ngIf="submitState !== LoadingState.LOADING"></span>
+            {{ submitState === LoadingState.LOADING ? 'Kaydediliyor...' : 'Kaydet' }}
           </button>
         </div>
       </nz-form-control>
@@ -169,7 +169,7 @@
 <!-- ============================================================================ -->
 <!-- ERROR STATE (Category not found) -->
 <!-- ============================================================================ -->
-<nz-card *ngIf="!loading && !category && errors">
+<nz-card *ngIf="loadingState !== LoadingState.LOADING && !category && errors">
   <nz-alert
     nzType="error"
     nzMessage="Kategori Bulunamadı"

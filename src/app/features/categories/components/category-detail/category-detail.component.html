@@ -24,7 +24,7 @@
         {{ category.name }}
       </nz-breadcrumb-item>
     }
-    @if (!category && !loading) {
+    @if (!category && isNotLoaded) {
       <nz-breadcrumb-item>
         Detay
       </nz-breadcrumb-item>
@@ -34,9 +34,9 @@
   <!-- ==========================================================================
        LOADING STATE (Yükleniyor Durumu)
        ==========================================================================
-       @if: Angular 17+ modern control flow syntax
+       LoadingState.LOADING kontrolü ile gösterim
        ======================================================================== -->
-  @if (loading) {
+  @if (loadingState === LoadingState.LOADING) {
     <div class="loading-container">
       <nz-spin nzTip="Kategori yükleniyor..." [nzSize]="'large'"></nz-spin>
     </div>
@@ -45,9 +45,9 @@
   <!-- ==========================================================================
        ERROR STATE (Hata Durumu)
        ==========================================================================
-       ListErrorsComponent ile hata gösterimi
+       Hata varsa ve loading değilse göster
        ======================================================================== -->
-  @if (errors && !loading) {
+  @if (errors && !isLoading) {
     <div style="margin-bottom: 16px;">
       <app-list-errors [errors]="errors"></app-list-errors>
     </div>
@@ -66,9 +66,9 @@
   <!-- ==========================================================================
        CATEGORY DETAIL CARD (Kategori Detay Kartı)
        ==========================================================================
-       @if: Modern Angular control flow
+       LoadingState.LOADED kontrolü ile gösterim
        ======================================================================== -->
-  @if (category && !loading) {
+  @if (category && loadingState === LoadingState.LOADED) {
     <nz-card 
       [nzTitle]="cardTitleTemplate"
       [nzExtra]="cardExtraTemplate">
@@ -196,7 +196,7 @@
             nzType="default"
             nzDanger
             (click)="deleteCategory()"
-            [nzLoading]="loading">
+            [nzLoading]="isLoading">
             🗑️ Sil
           </button>
         </div>

@@ -38,6 +38,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 // ============================================================================
 import { CategoryService } from '../../services/category.service';
 import { Errors } from '../../../../core/models/errors.model';
+import { LoadingState } from '../../../../core/models/loading-state.model';
 import { ListErrorsComponent } from '../../../../shared/components/list-errors/list-errors.component';
 import { LoggerService } from '../../../../core/logging';
 import { ErrorHandlerService } from '../../../../core/error-handling';
@@ -100,7 +101,9 @@ export class CategoryCreateComponent implements OnInit {
   categoryForm!: FormGroup<CategoryForm>;
   
   // UI STATE: Loading durumu
-  isSubmitting: boolean = false;
+  submitState: LoadingState = LoadingState.NOT_LOADED;
+  // LoadingState enum'unu template'te kullanmak için expose et
+  readonly LoadingState = LoadingState;
   
   // ERROR STATE: Backend hatalarını göstermek için
   errors: Errors | null = null;
@@ -205,7 +208,7 @@ export class CategoryCreateComponent implements OnInit {
     
     // Önceki hataları temizle
     this.errors = null;
-    this.isSubmitting = true;
+    this.submitState = LoadingState.LOADING;
     
     // Form değerlerini al
     const formData = {
@@ -221,6 +224,7 @@ export class CategoryCreateComponent implements OnInit {
       .subscribe({
         next: (categoryId) => {
           this.logger.info('Kategori başarıyla oluşturuldu', { categoryId });
+          this.submitState = LoadingState.LOADED;
           
           // Yeni kategorinin detay sayfasına yönlendir
           void this.router.navigate(['/categories', categoryId]);
@@ -230,7 +234,7 @@ export class CategoryCreateComponent implements OnInit {
           
           // Hataları göster (ListErrorsComponent ile)
           this.errors = this.errorHandler.handleHttpError(err);
-          this.isSubmitting = false;
+          this.submitState = LoadingState.NOT_LOADED;
         }
       });
   }

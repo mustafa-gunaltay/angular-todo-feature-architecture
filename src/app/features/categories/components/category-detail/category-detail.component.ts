@@ -45,6 +45,7 @@ import { ListErrorsComponent } from '../../../../shared/components/list-errors/l
 // CORE MODELS
 // ============================================================================
 import { Errors } from '../../../../core/models/errors.model';
+import { LoadingState } from '../../../../core/models/loading-state.model';
 import { LoggerService } from '../../../../core/logging';
 import { ErrorHandlerService } from '../../../../core/error-handling';
 
@@ -86,11 +87,41 @@ export class CategoryDetailComponent implements OnInit {
   // SERVER STATE: API'den gelen veri
   category: CategoryViewModel | null = null;
   
-  // UI STATE: Loading durumu
-  loading: boolean = false;
+  // UI STATE: Loading state (LoadingState enum kullanımı)
+  loadingState: LoadingState = LoadingState.NOT_LOADED;
+  // LoadingState enum'unu template'te kullanabilmek için expose et
+  readonly LoadingState = LoadingState;
   
   // ERROR STATE: Hata yönetimi (ListErrorsComponent ile uyumlu)
   errors: Errors | null = null;
+
+  
+  // ==========================================================================
+  // COMPUTED PROPERTIES (Derived State)
+  // ==========================================================================
+  
+  /**
+   * Loading durumunu boolean olarak döndürür
+   * Template'te kullanım kolaylığı için
+   */
+  get isLoading(): boolean {
+    return this.loadingState === LoadingState.LOADING;
+  }
+
+  /**
+   * Data yüklü mü kontrolü
+   * Template'te kullanım kolaylığı için
+   */
+  get isLoaded(): boolean {
+    return this.loadingState === LoadingState.LOADED;
+  }
+
+  /**
+   * Henüz yükleme başlamadı mı kontrolü
+   */
+  get isNotLoaded(): boolean {
+    return this.loadingState === LoadingState.NOT_LOADED;
+  }
 
   // ==========================================================================
   // DEPENDENCY INJECTION
@@ -139,7 +170,7 @@ export class CategoryDetailComponent implements OnInit {
    * @param id - Kategori ID'si
    */
   private loadCategoryDetail(id: number): void {
-    this.loading = true;
+    this.loadingState = LoadingState.LOADING;
     this.errors = null;
 
     this.logger.debug('Kategori detayı yükleniyor', { id });
@@ -149,7 +180,7 @@ export class CategoryDetailComponent implements OnInit {
         catchError((err) => {
           this.logger.error('Kategori detay yükleme hatası', { id, error: err });
           this.errors = this.errorHandler.handleHttpError(err);
-          this.loading = false;
+          this.loadingState = LoadingState.NOT_LOADED;
           return throwError(() => err);
         }),
         takeUntilDestroyed(this.destroyRef)
@@ -158,11 +189,11 @@ export class CategoryDetailComponent implements OnInit {
         next: (category) => {
           this.logger.info('Kategori detayı başarıyla yüklendi', { category });
           this.category = category;
-          this.loading = false;
+          this.loadingState = LoadingState.LOADED;
         },
         error: (error) => {
           this.logger.error('Subscribe error', { error });
-          this.loading = false;
+          this.loadingState = LoadingState.NOT_LOADED;
         }
       });
   }
@@ -199,7 +230,7 @@ export class CategoryDetailComponent implements OnInit {
       return;
     }
 
-    this.loading = true;
+    this.loadingState = LoadingState.LOADING;
     this.errors = null;
 
     this.logger.info('Kategori siliniyor', { categoryId: this.category.id, categoryName: this.category.name });
@@ -215,7 +246,7 @@ export class CategoryDetailComponent implements OnInit {
         error: (error) => {
           this.logger.error('Kategori silme hatası', { error });
           this.errors = this.errorHandler.handleHttpError(error);
-          this.loading = false;
+          this.loadingState = LoadingState.LOADED; // Hata sonrası loaded'a dön (category data hala var)
         }
       });
   }

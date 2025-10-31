@@ -1,6 +1,6 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { AuthService } from '../auth/services/auth.service';
+import { JwtService } from '../auth/services/jwt.service';
 import { LoggerService } from '../logging';
 
 /**
@@ -8,9 +8,9 @@ import { LoggerService } from '../logging';
  * Her istek otomatik olarak Authorization header'ı alır
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const authService = inject(AuthService);
+  const jwtService = inject(JwtService);
   const logger = inject(LoggerService);
-  const token = authService.getToken();
+  const token = jwtService.getToken();
 
   logger.debug('Auth Interceptor - İstek yakalandı', {
     url: req.url,

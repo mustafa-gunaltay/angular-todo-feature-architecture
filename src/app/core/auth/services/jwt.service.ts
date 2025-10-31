@@ -16,7 +16,7 @@ import { Injectable } from '@angular/core';
 @Injectable({
   providedIn: 'root'
 })
-export class AuthService {
+export class JwtService {
   private readonly TOKEN_KEY = 'jwt_token';
 
   /**
@@ -40,11 +40,4 @@ export class AuthService {
     localStorage.removeItem(this.TOKEN_KEY);
   }
 
-  /**
-   * Kullanıcının authenticate olup olmadığını kontrol et
-   */
-  isAuthenticated(): boolean {
-    const token = this.getToken();
-    return token !== null && token.length > 0;
-  }
 }

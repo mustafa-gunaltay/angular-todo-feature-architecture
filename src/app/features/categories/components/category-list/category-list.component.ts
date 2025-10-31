@@ -25,10 +25,13 @@ import { Router, RouterLink } from '@angular/router';
 // ============================================================================
 // combineLatest: Birden fazla Observable'ı paralel olarak çalıştırır
 // throwError: Hata fırlatmak için Observable oluşturur
+// switchMap: Bir Observable'ın değerini kullanarak başka bir Observable'a geçiş yapar
 import { combineLatest, throwError } from 'rxjs';
 // catchError: Observable içinde hata yakalama
 // takeUntilDestroyed: Component destroy olunca otomatik unsubscribe
-import { catchError } from 'rxjs/operators';
+// filter: Observable stream'ini filtreler
+// switchMap: Inner Observable'a geçiş yapar (önceki istekleri iptal eder)
+import { catchError, filter, switchMap } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 // ============================================================================
@@ -62,10 +65,8 @@ import { ListErrorsComponent } from '../../../../shared/components/list-errors/l
 // ============================================================================
 // AUTH IMPORTS
 // ============================================================================
-// AuthService: Token yönetimi (authentication kontrolü)
-// UserService: Kullanıcı bilgileri (userId, email extraction)
+// UserService: Kullanıcı bilgileri (currentUser observable, userId, email)
 // UserInfo: Kullanıcı model tipi
-import { AuthService } from '../../../../core/auth/services/auth.service';
 import { UserService } from '../../../../core/auth/services/user.service';
 import { UserInfo } from '../../../user/models/user.model';
 
@@ -74,6 +75,8 @@ import { UserInfo } from '../../../user/models/user.model';
 // ============================================================================
 // Errors: ListErrorsComponent ile uyumlu hata modeli
 import { Errors } from '../../../../core/models/errors.model';
+// LoadingState: Merkezi loading state enum'u
+import { LoadingState } from '../../../../core/models/loading-state.model';
 // LoggerService: Merkezi loglama servisi
 import { LoggerService } from '../../../../core/logging';
 // ErrorHandlerService: Merkezi error handling servisi
@@ -137,8 +140,10 @@ export class CategoryListComponent implements OnInit {
   currentUser: UserInfo | null = null;
   
   // UI STATE: Loading/işlem durumları
-  loading: boolean = false;
-  isDeleting: boolean = false;
+  loadingState: LoadingState = LoadingState.NOT_LOADED;
+  deleteState: LoadingState = LoadingState.NOT_LOADED;
+  // LoadingState enum'unu template'te kullanmak için expose et
+  readonly LoadingState = LoadingState;
   
   // ERROR STATE: Hata yönetimi (ListErrorsComponent ile uyumlu)
   errors: Errors | null = null;
@@ -149,7 +154,6 @@ export class CategoryListComponent implements OnInit {
   
   // Modern approach: inject() fonksiyonu ile DI (Constructor yerine)
   private readonly categoryService = inject(CategoryService);
-  private readonly authService = inject(AuthService);
   private readonly userService = inject(UserService);
   private readonly router = inject(Router);
   private readonly logger = inject(LoggerService);
@@ -176,44 +180,78 @@ export class CategoryListComponent implements OnInit {
   
   /**
    * Paralel veri çekme: Categories + CurrentUser
-   * combineLatest: Her iki Observable da tamamlanınca subscribe tetiklenir
+   * switchMap: currentUser değiştiğinde kategorileri otomatik yeniden yükler
    * takeUntilDestroyed: Component destroy olunca otomatik unsubscribe
+   * 
+   * Pattern: Reactive User State Management with switchMap
+   * - currentUser observable'ına subscribe edilir
+   * - filter ile null değerler engellenir (logout durumu)
+   * - switchMap ile userId kullanılarak kategoriler yüklenir
+   * - User değiştiğinde (login/logout) otomatik olarak kategoriler güncellenir
+   * 
+   * Avantajlar:
+   * - Daha temiz ve okunabilir kod
+   * - Nested subscribe'dan kaçınır
+   * - User değiştiğinde eski kategori istekleri otomatik iptal edilir
    */
   private loadData(): void {
-    this.loading = true;
+    this.loadingState = LoadingState.LOADING;
     this.errors = null;
 
-    // Not: AuthService'te getCurrentUser() metodu yoksa of(null) kullanabilirsiniz
-    // import { of } from 'rxjs';
-    // combineLatest([this.categoryService.getCategories(), of(null)])
-    
-    combineLatest([
-      this.categoryService.getCategoriesByUserId(this.userService.getUserIdFromToken()!),
-      // this.categoryService.getCategoriesByUserId(this.userService.getCurrentUser().id), // ileride seklinde olabilir
-    ])
+    this.userService.currentUser
       .pipe(
+        // currentUser her degistiginde null mi diye kontrol et 
+        // (herhangi bir kullanici login degilse ayni null'sa) ise 
+        // kategorileri temizle
+        filter((user) => {
+          // Kullanıcı yoksa (logout durumu) kategorileri temizle
+          if (!user) {
+            this.logger.warn('Kullanıcı bilgisi yok, kategoriler temizleniyor', {}, 'CategoryListComponent');
+            this.categories = [];
+            this.currentUser = null;
+            this.loadingState = LoadingState.NOT_LOADED;
+          }
+          return !!user; // Sadece user varsa devam et
+        }),
+        // currentUser her değiştiğinde currentUser seklinde akan stream'i 
+        // "this.categoryService.getCategoriesByUserId(currentUser.id)" den
+        // donen stream ile degistir. 
+        // Eski currentUser stream'i iptal edilir ve yerine 
+        // yeni kategori stream'i gelerek stream devam eder
+        // Ornegin catchError kategori stream'inden gelen hatalari yakalar
+        switchMap((currentUser) => {
+          // currentUser state'ini güncelle
+          this.currentUser = currentUser;
+          
+          this.logger.debug('CurrentUser alındı, kategoriler yükleniyor', { 
+            userId: currentUser.id, 
+            email: currentUser.email 
+          }, 'CategoryListComponent');
+          
+          // userId ile kategorileri yükle
+          return this.categoryService.getCategoriesByUserId(currentUser.id);
+        }),
         catchError((err) => {
           this.logger.error('Veri yükleme hatası', { error: err }, 'CategoryListComponent');
           this.errors = this.errorHandler.handleHttpError(err);
-          this.loading = false;
-          // Kritik hatalarda ana sayfaya yönlendir (opsiyonel)
-          // void this.router.navigate(['/']);
+          this.loadingState = LoadingState.NOT_LOADED;
           return throwError(() => err);
         }),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        next: ([categories]) => { // , currentUser eklenmeli ileride
-          this.logger.info('Veriler başarıyla yüklendi', { count: categories.length }, 'CategoryListComponent');
+        next: (categories) => {
+          this.logger.info('Veriler başarıyla yüklendi', { 
+            count: categories.length,
+            userId: this.currentUser?.id 
+          }, 'CategoryListComponent');
           
           this.categories = categories;
-          // this.currentUser = currentUser;
-          this.loading = false;
+          this.loadingState = LoadingState.LOADED;
         },
         error: (error) => {
-          // catchError'dan sonra buraya düşme durumu
           this.logger.error('Subscribe error', { error }, 'CategoryListComponent');
-          this.loading = false;
+          this.loadingState = LoadingState.NOT_LOADED;
         }
       });
   }
@@ -245,11 +283,11 @@ export class CategoryListComponent implements OnInit {
   
   /**
    * Kategori silme işlemi (CRUD operasyonu)
-   * isDeleting flag'i ile UI feedback sağlanır
+   * deleteState ile UI feedback sağlanır
    * 
    * Pattern: Optimistic Update
    * - Kullanıcıya onay sorar
-   * - isDeleting=true (loading state)
+   * - deleteState=LOADING (loading state)
    * - Backend'e DELETE isteği gönderir
    * - Başarılı: Listeden çıkarır (filter)
    * - Hatalı: Error mesajı gösterir
@@ -260,7 +298,7 @@ export class CategoryListComponent implements OnInit {
       return;
     }
     
-    this.isDeleting = true;
+    this.deleteState = LoadingState.LOADING;
     this.errors = null; // Önceki hataları temizle
     
     this.categoryService.deleteCategory(category.id)
@@ -273,7 +311,7 @@ export class CategoryListComponent implements OnInit {
           // Backend'e tekrar istek atmadan UI'ı güncelle
           this.categories = this.categories.filter(c => c.id !== category.id);
           
-          this.isDeleting = false;
+          this.deleteState = LoadingState.LOADED;
           
           // Opsiyonel: Başarı mesajı göster
           // this.successMessage = `"${category.name}" kategorisi silindi`;
@@ -283,7 +321,7 @@ export class CategoryListComponent implements OnInit {
           
           // Hata mesajını state'e kaydet (UI'da gösterilecek)
           this.errors = this.errorHandler.handleHttpError(error);
-          this.isDeleting = false;
+          this.deleteState = LoadingState.NOT_LOADED;
           
           // Opsiyonel: Liste yenilenmeli mi?
           // Eğer backend'de bir değişiklik olduysa:

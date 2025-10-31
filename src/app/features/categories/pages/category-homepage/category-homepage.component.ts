@@ -6,8 +6,6 @@ import { Component } from '@angular/core';
 // ============================================================================
 // FEATURE COMPONENT IMPORTS
 // ============================================================================
-// TokenManagerComponent: JWT token yönetimi için UI componenti
-import { TokenManagerComponent } from '../../../../core/auth/components/token-manager.component';
 // CategoryListComponent: Kategori listesi tablosu componenti
 import { CategoryListComponent } from '../../components/category-list/category-list.component';
 
@@ -20,7 +18,6 @@ import { CategoryListComponent } from '../../components/category-list/category-l
  * Kategori modülünün ana sayfası (homepage/container component)
  * 
  * Sorumluluklar:
- * - TokenManagerComponent'i gösterir (JWT token yönetimi)
  * - CategoryListComponent'i gösterir (kategori listesi)
  * 
  * Bu component bir "container component" veya "smart component" örneğidir:
@@ -32,12 +29,13 @@ import { CategoryListComponent } from '../../components/category-list/category-l
  * - Separation of Concerns: Her component tek bir sorumluluğa odaklanır
  * - Reusability: CategoryListComponent başka yerlerde de kullanılabilir
  * - Maintainability: Değişiklikler izole edilmiştir
+ * 
+ * Not: TokenManagerComponent kaldırıldı - Artık gerçek login/logout mekanizması kullanılıyor
  */
 @Component({
   selector: 'app-category-homepage',
   standalone: true,
   imports: [
-    TokenManagerComponent,   // JWT token yönetim paneli
     CategoryListComponent    // Kategori listesi tablosu
   ],
   templateUrl: './category-homepage.component.html',

@@ -35,7 +35,7 @@
         nz-button 
         nzType="default"
         (click)="loadCategories()"
-        [nzLoading]="loading">
+        [nzLoading]="loadingState === LoadingState.LOADING">
         <i nz-icon nzType="reload" nzTheme="outline"></i>
         Yenile
       </button>
@@ -67,7 +67,7 @@
   <nz-table 
     #categoryTable 
     [nzData]="categories" 
-    [nzLoading]="loading"
+    [nzLoading]="loadingState === LoadingState.LOADING"
     nzBordered
     nzShowPagination
     [nzPageSize]="10">
@@ -205,7 +205,7 @@
             nzType="default"
             nzDanger
             nzSize="small"
-            [nzLoading]="isDeleting"
+            [nzLoading]="deleteState === LoadingState.LOADING"
             (click)="deleteCategory(category)">
             Sil
           </button>

@@ -41,6 +41,7 @@ import { NzBreadCrumbModule } from 'ng-zorro-antd/breadcrumb';
 import { CategoryService } from '../../services/category.service';
 import { CategoryViewModel } from '../../models/category-view.model';
 import { Errors } from '../../../../core/models/errors.model';
+import { LoadingState } from '../../../../core/models/loading-state.model';
 import { ListErrorsComponent } from '../../../../shared/components/list-errors/list-errors.component';
 import { LoggerService } from '../../../../core/logging';
 import { ErrorHandlerService } from '../../../../core/error-handling';
@@ -96,8 +97,11 @@ export class CategoryEditComponent implements OnInit {
   editForm!: FormGroup;
   
   // UI STATE: Loading durumları
-  loading: boolean = false;      // Kategori yüklenirken
-  submitting: boolean = false;   // Form gönderilirken
+  loadingState: LoadingState = LoadingState.NOT_LOADED;  // Kategori yüklenirken
+  submitState: LoadingState = LoadingState.NOT_LOADED;   // Form gönderilirken\
+  // LoadingState enum'unu template'te kullanmak için expose et
+  readonly LoadingState = LoadingState;
+  
   
   // ERROR STATE: Backend hatalarını göstermek için
   errors: Errors | null = null;
@@ -139,7 +143,7 @@ export class CategoryEditComponent implements OnInit {
    * - Submit işlemi devam ediyorsa disabled
    */
   get isSaveDisabled(): boolean {
-    return !this.isFormValid || !this.isFormDirty || this.submitting;
+    return !this.isFormValid || !this.isFormDirty || this.submitState === LoadingState.LOADING;
   }
 
   // ==========================================================================
@@ -199,7 +203,7 @@ export class CategoryEditComponent implements OnInit {
    * Kategoriyi backend'den yükle ve forma doldur
    */
   private loadCategory(id: number): void {
-    this.loading = true;
+    this.loadingState = LoadingState.LOADING;
     this.errors = null;
 
     this.logger.debug('Kategori yükleniyor', { id });
@@ -209,7 +213,7 @@ export class CategoryEditComponent implements OnInit {
         catchError((err) => {
           this.logger.error('Kategori yükleme hatası', { id, error: err });
           this.errors = this.errorHandler.handleHttpError(err);
-          this.loading = false;
+          this.loadingState = LoadingState.NOT_LOADED;
           return throwError(() => err);
         }),
         takeUntilDestroyed(this.destroyRef)
@@ -219,7 +223,7 @@ export class CategoryEditComponent implements OnInit {
           this.logger.info('Kategori başarıyla yüklendi', { category });
           this.category = category;
           this.populateForm(category);
-          this.loading = false;
+          this.loadingState = LoadingState.LOADED;
         }
       });
   }
@@ -263,7 +267,7 @@ export class CategoryEditComponent implements OnInit {
       return;
     }
 
-    this.submitting = true;
+    this.submitState = LoadingState.LOADING;
     this.errors = null;
 
     // Form değerlerini al
@@ -301,13 +305,14 @@ export class CategoryEditComponent implements OnInit {
       .subscribe({
         next: () => {
           this.logger.info('Kategori başarıyla güncellendi', { categoryId: this.category!.id });
+          this.submitState = LoadingState.LOADED;
           // Başarılı ise detail sayfasına yönlendir
           void this.router.navigate(['/categories', this.category!.id]);
         },
         error: (error) => {
           this.logger.error('Kategori güncelleme hatası', { error });
           this.errors = this.errorHandler.handleHttpError(error);
-          this.submitting = false;
+          this.submitState = LoadingState.NOT_LOADED;
         }
       });
   }

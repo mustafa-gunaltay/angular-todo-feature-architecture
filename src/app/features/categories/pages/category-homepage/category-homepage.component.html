@@ -3,32 +3,13 @@
      ============================================================================
      Bu sayfa kategori modülünün ana sayfasıdır (container/parent component)
      
-     İki ana bölümden oluşur:
-     1. Token Manager: JWT token yönetim paneli
-     2. Category List: Kategori listesi tablosu
-     
      Mimari Pattern: Container/Presentational Component Pattern
      - Bu component: Container (sadece layout/kompozisyon)
      - Alt componentler: Presentational (business logic içerir)
+     
+     Not: TokenManagerComponent kaldırıldı - Artık gerçek login/logout mekanizması kullanılıyor
      ========================================================================== -->
 <div class="category-homepage-container">
-  
-  <!-- ==========================================================================
-       TOKEN YÖNETİM PANELİ (Token Management Panel)
-       ==========================================================================
-       <app-token-manager>: JWT token'ı görüntüleme ve yönetme componenti
-       
-       Özellikler:
-       - Token kaydetme/silme
-       - Mevcut token durumu gösterimi
-       - Authentication status (✓ Authenticated / ✗ Not Authenticated)
-       
-       Bu component homepage'de gösterilir çünkü:
-       - Tüm kategori işlemleri için authentication gereklidir
-       - Token yönetimi kategori listesinden bağımsız bir concern'dür
-       - Separation of Concerns prensibi uygulanmıştır
-       ======================================================================== -->
-  <app-token-manager></app-token-manager>
 
   <!-- ==========================================================================
        KATEGORİ LİSTESİ (Category List)
@@ -43,7 +24,7 @@
        - Pagination
        
        Bu component artık sadece kategori listesinden sorumludur:
-       - Token manager kaldırılmıştır (homepage'de gösterilir)
+       - Token manager kaldırılmıştır (gerçek login mekanizması kullanılıyor)
        - Tek sorumluluk prensibi (Single Responsibility Principle)
        - Daha modüler ve yeniden kullanılabilir
        ======================================================================== -->

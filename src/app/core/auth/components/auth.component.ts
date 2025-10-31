@@ -46,15 +46,28 @@ export default class AuthComponent implements OnInit {
   title = '';
   errors: Errors = { errors: [], validationErrors: {} };
   isSubmitting = false;
-  authForm: FormGroup<AuthForm>;
-  destroyRef = inject(DestroyRef);
+  authForm!: FormGroup<AuthForm>;
+  
+  // Modern DI with inject()
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly userService = inject(UserService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  constructor(
-    private readonly route: ActivatedRoute,
-    private readonly router: Router,
-    private readonly userService: UserService,
-  ) {
-    // Form'u oluştur (email ve password)
+  ngOnInit(): void {
+    // Form'u initialize et
+    this.initializeForm();
+    
+    // Route'dan auth type'ı al (login veya register)
+    this.authType = this.route.snapshot.url.at(-1)!.path;
+    this.title = this.authType === 'login' ? 'Sign in' : 'Sign up';
+  }
+
+  /**
+   * Form'u initialize eder
+   * Email ve password alanlarını oluşturur ve validation ekler
+   */
+  private initializeForm(): void {
     this.authForm = new FormGroup<AuthForm>({
       email: new FormControl('', {
         validators: [Validators.required, Validators.email],
@@ -65,12 +78,6 @@ export default class AuthComponent implements OnInit {
         nonNullable: true,
       }),
     });
-  }
-
-  ngOnInit(): void {
-    // Route'dan auth type'ı al (login veya register)
-    this.authType = this.route.snapshot.url.at(-1)!.path;
-    this.title = this.authType === 'login' ? 'Sign in' : 'Sign up';
   }
 
   /**
