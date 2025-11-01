@@ -1,0 +1,264 @@
+<!-- ============================================================================
+     PROFILE DETAIL PAGE (Profil Detay Sayfası)
+     ============================================================================
+     Bu sayfa mevcut kullanıcının profil bilgilerini gösterir
+     Route: /profile veya /profile/detail
+     ========================================================================== -->
+<div class="profile-detail-container">
+  
+  <!-- ==========================================================================
+       BREADCRUMB NAVIGATION (Sayfa Yolu)
+       ==========================================================================
+       Kullanıcının nerede olduğunu gösterir
+       Ana Sayfa > Profilim
+       ======================================================================== -->
+  <nz-breadcrumb style="margin-bottom: 16px;">
+    <nz-breadcrumb-item>
+      <a [routerLink]="['/']">Ana Sayfa</a>
+    </nz-breadcrumb-item>
+    <nz-breadcrumb-item>
+      Profilim
+    </nz-breadcrumb-item>
+  </nz-breadcrumb>
+
+  <!-- ==========================================================================
+       LOADING STATE (Yükleniyor Durumu)
+       ==========================================================================
+       LoadingState.LOADING kontrolü ile gösterim
+       ======================================================================== -->
+  @if (loadingState === LoadingState.LOADING && !isDeleting) {
+    <div class="loading-container">
+      <nz-spin nzTip="Profil bilgileri yükleniyor..." [nzSize]="'large'"></nz-spin>
+    </div>
+  }
+
+  <!-- ==========================================================================
+       DELETING STATE (Silme İşlemi Durumu)
+       ==========================================================================
+       Hesap silinirken gösterilir
+       ======================================================================== -->
+  @if (isDeleting) {
+    <div class="loading-container">
+      <nz-spin nzTip="Hesabınız siliniyor..." [nzSize]="'large'"></nz-spin>
+      <div style="margin-top: 16px; color: #ff4d4f; font-size: 14px;">
+        ⚠️ Bu işlem birkaç saniye sürebilir, lütfen bekleyin...
+      </div>
+    </div>
+  }
+
+  <!-- ==========================================================================
+       ERROR STATE (Hata Durumu)
+       ==========================================================================
+       Hata varsa ve loading değilse göster
+       ======================================================================== -->
+  @if (errors && !isLoading && !isDeleting) {
+    <div style="margin-bottom: 16px;">
+      <app-list-errors [errors]="errors"></app-list-errors>
+    </div>
+
+    <!-- Geri Dön Butonu (Hata durumunda) -->
+    <div style="text-align: center;">
+      <button 
+        nz-button 
+        nzType="default"
+        (click)="goBack()">
+        ← Ana Sayfaya Dön
+      </button>
+    </div>
+  }
+
+  <!-- ==========================================================================
+       PROFILE DETAIL CARD (Profil Detay Kartı)
+       ==========================================================================
+       LoadingState.LOADED kontrolü ile gösterim
+       ======================================================================== -->
+  @if (profile && loadingState === LoadingState.LOADED && !isDeleting) {
+    <nz-card 
+      [nzTitle]="cardTitleTemplate"
+      [nzExtra]="cardExtraTemplate">
+      
+      <!-- ======================================================================
+           PROFIL BİLGİLERİ (Profile Information)
+           ======================================================================
+           nz-descriptions: NG-Zorro açıklama/detay listesi componenti
+           nzBordered: Çerçeveli stil
+           [nzColumn]="1": Tek sütun (mobil uyumlu)
+           ===================================================================== -->
+      <nz-descriptions nzBordered [nzColumn]="1">
+        
+        <!-- Kullanıcı ID -->
+        <nz-descriptions-item nzTitle="Kullanıcı ID">
+          <nz-tag nzColor="blue">{{ profile.id }}</nz-tag>
+        </nz-descriptions-item>
+        
+        <!-- Email Adresi -->
+        <nz-descriptions-item nzTitle="Email Adresi">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 16px;">📧</span>
+            <strong style="font-size: 15px;">{{ profile.email }}</strong>
+          </div>
+        </nz-descriptions-item>
+        
+        <!-- Görev Sayısı -->
+        <nz-descriptions-item nzTitle="Toplam Görev Sayısı">
+          <nz-tag [nzColor]="profile.taskCount > 0 ? 'green' : 'default'">
+            <strong>{{ ProfileHelper.getTaskCountText(profile) }}</strong>
+          </nz-tag>
+          @if (profile.taskCount > 0) {
+            <span style="color: #52c41a; margin-left: 8px; font-weight: 500;">
+              🎯 Aktif görevleriniz var
+            </span>
+          }
+          @if (profile.taskCount === 0) {
+            <span style="color: #999; margin-left: 8px;">
+              (Henüz görev oluşturmadınız)
+            </span>
+          }
+        </nz-descriptions-item>
+        
+        <!-- Hesap Oluşturma Tarihi -->
+        <nz-descriptions-item nzTitle="Hesap Oluşturma Tarihi">
+          <div>
+            <div style="font-weight: 500;">
+              {{ profile.createdAt | date: 'dd MMMM yyyy, HH:mm' }}
+            </div>
+            <div style="color: #999; font-size: 12px; margin-top: 4px;">
+              ({{ profile.createdAt | date: 'EEEE' }})
+            </div>
+          </div>
+        </nz-descriptions-item>
+        
+        <!-- Son Güncelleme Tarihi -->
+        <nz-descriptions-item nzTitle="Son Güncelleme Tarihi">
+          @if (ProfileHelper.isUpdated(profile)) {
+            <div>
+              <div style="font-weight: 500;">
+                {{ profile.updatedAt | date: 'dd MMMM yyyy, HH:mm' }}
+              </div>
+              <div style="color: #999; font-size: 12px; margin-top: 4px;">
+                ({{ profile.updatedAt | date: 'EEEE' }})
+              </div>
+            </div>
+          } @else {
+            <span style="color: #999;">Henüz güncellenmedi</span>
+          }
+        </nz-descriptions-item>
+        
+        <!-- Hesap Durumu -->
+        <nz-descriptions-item nzTitle="Hesap Durumu">
+          <nz-tag nzColor="success">
+            <span style="font-size: 13px;">✅ Aktif</span>
+          </nz-tag>
+        </nz-descriptions-item>
+        
+      </nz-descriptions>
+
+      <!-- ======================================================================
+           BİLGİLENDİRME ALANI (Information Area)
+           ======================================================================
+           Kullanıcıya önemli bilgiler
+           ===================================================================== -->
+      <div style="margin-top: 24px;">
+        <nz-alert
+          nzType="info"
+          nzMessage="Profil Bilgileri"
+          [nzDescription]="infoDescription"
+          nzShowIcon
+          nzCloseable>
+        </nz-alert>
+
+        <ng-template #infoDescription>
+          <p style="margin-bottom: 8px;">
+            Bu sayfada hesap bilgilerinizi görüntüleyebilirsiniz.
+          </p>
+          <ul style="padding-left: 20px; margin: 0;">
+            <li>Email adresinizi ve şifrenizi düzenleyebilirsiniz</li>
+            <li>Toplam <strong>{{ profile.taskCount }}</strong> göreviniz bulunmaktadır</li>
+            <li>Hesabınızı silmek için sol alttaki "Hesabı Sil" butonunu kullanabilirsiniz</li>
+          </ul>
+        </ng-template>
+      </div>
+
+      <!-- ======================================================================
+           UYARI ALANI (Warning Area - Hesap Silme)
+           ======================================================================
+           Hesap silme konusunda uyarı
+           ===================================================================== -->
+      <div style="margin-top: 16px;">
+        <nz-alert
+          nzType="warning"
+          nzMessage="⚠️ Dikkat: Hesap Silme İşlemi"
+          [nzDescription]="warningDescription"
+          nzShowIcon>
+        </nz-alert>
+
+        <ng-template #warningDescription>
+          <p style="margin-bottom: 8px;">
+            Hesabınızı silmek <strong>geri alınamaz</strong> bir işlemdir.
+          </p>
+          <p style="margin: 0;">
+            Hesap silindiğinde tüm görevleriniz ve kategorileriniz de kalıcı olarak silinecektir.
+          </p>
+        </ng-template>
+      </div>
+
+      <!-- ======================================================================
+           DELETE PROFILE BUTTON (Hesabı Sil Butonu - Sol Alt)
+           ======================================================================
+           Hesap silme butonu
+           ===================================================================== -->
+      <div style="margin-top: 24px; border-top: 1px solid #f0f0f0; padding-top: 16px;">
+        <button 
+          nz-button 
+          nzType="default"
+          nzDanger
+          nzSize="large"
+          (click)="deleteProfile()"
+          [disabled]="isDeleting"
+          style="padding: 0 20px; color: rgba(0, 0, 0, 0.88) !important;">
+          <span style="display: inline-flex; align-items: center; gap: 8px; color: inherit;">
+            <span style="font-size: 16px;">🗑️ Hesabımı Sil</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- ======================================================================
+           CARD TITLE TEMPLATE (Kart Başlık Şablonu)
+           ======================================================================
+           Sol üstteki profil başlığı ve ikonu
+           ===================================================================== -->
+      <ng-template #cardTitleTemplate>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span style="font-size: 24px;">👤</span>
+          <span>Profilim</span>
+        </div>
+      </ng-template>
+
+      <!-- ======================================================================
+           CARD EXTRA TEMPLATE (Kart Ekstra Butonlar)
+           ======================================================================
+           Sağ üst köşedeki aksiyon butonları
+           ===================================================================== -->
+      <ng-template #cardExtraTemplate>
+        <div style="display: flex; gap: 8px;">
+          <!-- Geri Dön Butonu -->
+          <button 
+            nz-button 
+            nzType="default"
+            (click)="goBack()">
+            ← Geri
+          </button>
+
+          <!-- Düzenle Butonu -->
+          <button 
+            nz-button 
+            nzType="primary"
+            (click)="editProfile()">
+            ✏️ Profili Düzenle
+          </button>
+        </div>
+      </ng-template>
+
+    </nz-card>
+  }
+</div>

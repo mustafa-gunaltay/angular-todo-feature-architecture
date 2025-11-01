@@ -1,0 +1,225 @@
+/* ============================================================================
+   DELETE CONFIRM MODAL CONTAINER
+   ============================================================================
+   Modal ana kapsayıcı
+   ========================================================================== */
+.delete-confirm-modal {
+  padding: 4px 0;
+}
+
+/* ============================================================================
+   WARNING HEADER (Uyarı Başlığı)
+   ============================================================================
+   ========================================================================== */
+.warning-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.warning-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.warning-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #ff4d4f;
+  margin: 0;
+}
+
+/* ============================================================================
+   CONSEQUENCES SECTION (Sonuçlar Bölümü)
+   ============================================================================
+   ========================================================================== */
+.consequences-section {
+  margin-bottom: 20px;
+}
+
+.consequences-intro {
+  font-size: 15px;
+  font-weight: 500;
+  color: #262626;
+  margin-bottom: 12px;
+}
+
+.consequences-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.consequences-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  background-color: #fff7e6;
+  border-left: 3px solid #faad14;
+  margin-bottom: 8px;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #595959;
+  transition: all 0.3s ease;
+}
+
+.consequences-list li:hover {
+  background-color: #ffe7ba;
+  transform: translateX(4px);
+}
+
+.consequences-list li .icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.consequences-list li span:last-child {
+  flex: 1;
+  line-height: 1.5;
+}
+
+/* ============================================================================
+   USER EMAIL SECTION (Kullanıcı Email Bölümü)
+   ============================================================================
+   ========================================================================== */
+.user-email-section {
+  margin-bottom: 20px;
+  padding: 16px;
+  background-color: #fff1f0;
+  border: 1px solid #ffccc7;
+  border-radius: 6px;
+}
+
+.email-label {
+  font-size: 13px;
+  color: #8c8c8c;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.email-display {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.email-icon {
+  font-size: 20px;
+}
+
+.email-text {
+  font-size: 16px;
+  color: #ff4d4f;
+  word-break: break-all;
+}
+
+/* ============================================================================
+   FINAL WARNING (Son Uyarı)
+   ============================================================================
+   ========================================================================== */
+.final-warning {
+  background-color: #fff7e6;
+  border: 1px solid #ffd591;
+  border-radius: 6px;
+  padding: 12px 16px;
+}
+
+.warning-text {
+  font-size: 14px;
+  color: #262626;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.warning-text strong {
+  color: #ff4d4f;
+  font-weight: 600;
+}
+
+/* ============================================================================
+   MODAL FOOTER (Modal Alt Butonları)
+   ============================================================================
+   ========================================================================== */
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.cancel-button {
+  min-width: 80px;
+}
+
+.confirm-button {
+  min-width: 180px;
+}
+
+/* Buton hover efektleri */
+.confirm-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(255, 77, 79, 0.2);
+}
+
+.confirm-button:active {
+  transform: translateY(0);
+}
+
+/* ============================================================================
+   ANIMATIONS (Animasyonlar)
+   ============================================================================
+   ========================================================================== */
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+/* Modal fade-in animation */
+.delete-confirm-modal {
+  animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ============================================================================
+   RESPONSIVE DESIGN (Mobil Uyumluluk)
+   ============================================================================
+   ========================================================================== */
+@media (max-width: 480px) {
+  .warning-icon {
+    font-size: 40px;
+  }
+
+  .warning-title {
+    font-size: 16px;
+  }
+
+  .consequences-list li {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .email-text {
+    font-size: 14px;
+  }
+
+  .warning-text {
+    font-size: 13px;
+  }
+}

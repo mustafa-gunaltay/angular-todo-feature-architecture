@@ -66,9 +66,9 @@ import { ListErrorsComponent } from '../../../../shared/components/list-errors/l
 // AUTH IMPORTS
 // ============================================================================
 // UserService: Kullanıcı bilgileri (currentUser observable, userId, email)
-// UserInfo: Kullanıcı model tipi
+// User: Kullanıcı model tipi
 import { UserService } from '../../../../core/auth/services/user.service';
-import { UserInfo } from '../../../user/models/user.model';
+import { User } from '../../../../core/auth/models/user.model';
 
 // ============================================================================
 // CORE IMPORTS
@@ -137,7 +137,7 @@ export class CategoryListComponent implements OnInit {
   
   // SERVER STATE: API'den gelen veriler
   categories: CategoryViewModel[] = [];
-  currentUser: UserInfo | null = null;
+  currentUser: User | null = null;
   
   // UI STATE: Loading/işlem durumları
   loadingState: LoadingState = LoadingState.NOT_LOADED;

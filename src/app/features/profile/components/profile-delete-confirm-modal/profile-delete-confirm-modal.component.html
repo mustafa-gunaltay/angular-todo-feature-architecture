@@ -1,0 +1,73 @@
+<!-- ============================================================================
+     PROFILE DELETE CONFIRMATION MODAL
+     ============================================================================
+     Kullanıcı hesabını silmeden önce onay alır
+     ========================================================================== -->
+<div class="delete-confirm-modal">
+  
+  <!-- ==========================================================================
+       WARNING HEADER (Uyarı Başlığı)
+       ========================================================================== -->
+  <div class="warning-header">
+    <div class="warning-icon">⚠️</div>
+    <h3 class="warning-title">Bu işlem geri alınamaz!</h3>
+  </div>
+
+  <!-- ==========================================================================
+       CONSEQUENCES LIST (Sonuçlar Listesi)
+       ========================================================================== -->
+  <div class="consequences-section">
+    <p class="consequences-intro">Hesabınız silindiğinde:</p>
+    <ul class="consequences-list">
+      <li>
+        <span class="icon">🗑️</span>
+        <span>Tüm görevleriniz silinecek</span>
+      </li>
+      <li>
+        <span class="icon">📁</span>
+        <span>Tüm kategorileriniz silinecek</span>
+      </li>
+      <li>
+        <span class="icon">👤</span>
+        <span>Hesap bilgileriniz tamamen kaldırılacak</span>
+      </li>
+    </ul>
+  </div>
+
+  <!-- ==========================================================================
+       USER EMAIL DISPLAY (Kullanıcı Email Gösterimi)
+       ========================================================================== -->
+  <div class="user-email-section">
+    <p class="email-label">Silinecek Hesap:</p>
+    <div class="email-display">
+      <span class="email-icon">📧</span>
+      <strong class="email-text">{{ data.email }}</strong>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL FOOTER BUTTONS (Modal Alt Butonları)
+       ========================================================================== -->
+  <div class="modal-footer">
+    <button 
+      nz-button 
+      nzType="default" 
+      (click)="onCancel()"
+      class="cancel-button">
+      İptal
+    </button>
+    
+    <button 
+      nz-button 
+      nzType="primary" 
+      nzDanger
+      (click)="onModalConfirm()"
+      class="confirm-button">
+      <span style="display: inline-flex; align-items: center; gap: 6px;">
+        <span>🗑️</span>
+        <span>Evet, Hesabımı Sil</span>
+      </span>
+    </button>
+  </div>
+
+</div>

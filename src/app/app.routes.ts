@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: 'categories',
+    redirectTo: 'login',
     pathMatch: 'full'
   },
   {
@@ -20,7 +20,7 @@ export const routes: Routes = [
     path: 'categories',
     children: [
       {
-        // Homepage sayfası: /categories (TokenManager + CategoryList)
+        // Homepage sayfası: /categories (CategoryList)
         path: '',
         loadComponent: () => import('./features/categories/pages/category-homepage/category-homepage.component')
           .then(m => m.CategoryHomepageComponent)
@@ -46,5 +46,11 @@ export const routes: Routes = [
           .then(m => m.CategoryDetailComponent)
       }
     ]
+  },
+  {
+    // Profile sayfası: /profile
+    path: 'profile',
+    loadComponent: () => import('./features/profile/components/profile-detail/profile-detail.component')
+      .then(m => m.ProfileDetailComponent)
   }
 ];

@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ListErrorsComponent } from '../../../shared/components/list-errors/list-errors.component';
 import { Errors } from '../../models/errors.model';
 import { UserService } from '../services/user.service';
+import { LoggerService } from '../../logging/services/logger.service';
 
 /**
  * Auth Form Interface
@@ -52,6 +53,7 @@ export default class AuthComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly userService = inject(UserService);
+  private readonly logger = inject(LoggerService);
   private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
@@ -61,6 +63,8 @@ export default class AuthComponent implements OnInit {
     // Route'dan auth type'ı al (login veya register)
     this.authType = this.route.snapshot.url.at(-1)!.path;
     this.title = this.authType === 'login' ? 'Sign in' : 'Sign up';
+    
+    this.logger.debug('AuthComponent initialized', { authType: this.authType, title: this.title }, 'AuthComponent');
   }
 
   /**
@@ -101,12 +105,21 @@ export default class AuthComponent implements OnInit {
 
     observable.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (user) => {
-        console.log('Authentication başarılı:', user);
-        // Ana sayfaya yönlendir
-        void this.router.navigate(['/']);
+        this.logger.info('Authentication başarılı', { 
+          authType: this.authType,
+          userId: user.id,
+          email: user.email 
+        }, 'AuthComponent');
+        
+        // Login başarılı - Categories home sayfasına yönlendir
+        void this.router.navigate(['/categories']);
       },
       error: (err) => {
-        console.error('Authentication hatası:', err);
+        this.logger.error('Authentication hatası', { 
+          authType: this.authType,
+          error: err,
+          email: credentials.email 
+        }, 'AuthComponent');
         
         // Error mesajını Errors formatına çevir
         this.errors = {

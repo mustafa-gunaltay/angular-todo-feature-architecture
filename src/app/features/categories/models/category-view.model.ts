@@ -1,4 +1,4 @@
-import { UserInfo } from '../../user/models/user.model';
+import { LightProfileModel } from '../../profile/models/light-profile.model';
 
 /**
  * Backend'den dönen Category View Model
@@ -28,7 +28,7 @@ export interface CategoryViewModel {
   /**
    * Kategoriyi oluşturan kullanıcı bilgileri
    */
-  user: UserInfo;
+  user: LightProfileModel;
 
   /**
    * Kategorinin oluşturulma tarihi
@@ -78,3 +78,4 @@ export class CategoryViewModelHelper {
     return `${category.taskCount} görev`;
   }
 }
+
