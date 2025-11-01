@@ -7,6 +7,12 @@ export const routes: Routes = [
     pathMatch: 'full'
   },
   {
+    // Info/Landing sayfası: /info
+    path: 'info',
+    loadComponent: () => import('./features/tasks/pages/info/info.component')
+      .then(m => m.InfoComponent)
+  },
+  {
     // Login sayfası: /login
     path: 'login',
     loadComponent: () => import('./core/auth/components/auth.component')

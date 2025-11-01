@@ -1,0 +1,123 @@
+<!-- ============================================================================
+     INFO / LANDING PAGE (Tanıtım Sayfası)
+     ============================================================================
+     Giriş yapmamış kullanıcılar için uygulama tanıtım sayfası
+     ========================================================================== -->
+<div class="info-container">
+
+  <!-- ==========================================================================
+       HERO SECTION (Ana Başlık Bölümü)
+       ========================================================================== -->
+  <div class="hero-section">
+    <div class="hero-content">
+      <h1 class="hero-title">
+        <span class="hero-icon">📝</span>
+        Görev Yönetimi Uygulaması
+      </h1>
+      <p class="hero-subtitle">
+        Görevlerinizi organize edin, kategorilere ayırın ve üretkenliğinizi artırın.
+      </p>
+      <p class="hero-description">
+        Modern ve kullanıcı dostu arayüz ile görev yönetimini kolaylaştırın.
+      </p>
+      
+      <!-- CTA Buttons -->
+      <div class="cta-buttons">
+        <button 
+          nz-button 
+          nzType="primary" 
+          nzSize="large"
+          [routerLink]="['/register']"
+          class="cta-button cta-primary">
+          🚀 Hemen Başla
+        </button>
+        <button 
+          nz-button 
+          nzType="default" 
+          nzSize="large"
+          [routerLink]="['/login']"
+          class="cta-button">
+          🔑 Giriş Yap
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <nz-divider></nz-divider>
+
+  <!-- ==========================================================================
+       FEATURES SECTION (Özellikler Bölümü)
+       ========================================================================== -->
+  <div class="features-section">
+    <h2 class="section-title">✨ Özellikler</h2>
+    <p class="section-subtitle">
+      Görev yönetiminizi bir üst seviyeye taşıyacak güçlü özellikler
+    </p>
+
+    <div nz-row [nzGutter]="[24, 24]" class="features-grid">
+      @for (feature of features; track feature.title) {
+        <div nz-col [nzXs]="24" [nzSm]="12" [nzMd]="8">
+          <nz-card 
+            [nzTitle]="featureTitle"
+            [nzHoverable]="true"
+            class="feature-card">
+            
+            <ng-template #featureTitle>
+              <div class="feature-card-title">
+                <span class="feature-icon">{{ feature.icon }}</span>
+                <span>{{ feature.title }}</span>
+              </div>
+            </ng-template>
+            
+            <p class="feature-description">{{ feature.description }}</p>
+          </nz-card>
+        </div>
+      }
+    </div>
+  </div>
+
+  <nz-divider></nz-divider>
+
+  <!-- ==========================================================================
+       HOW IT WORKS SECTION (Nasıl Çalışır Bölümü)
+       ========================================================================== -->
+  <div class="how-it-works-section">
+    <h2 class="section-title">🔄 Nasıl Çalışır?</h2>
+    <p class="section-subtitle">
+      3 basit adımda görev yönetimine başlayın
+    </p>
+
+    <div nz-row [nzGutter]="[32, 32]" class="steps-container">
+      <div nz-col [nzXs]="24" [nzMd]="8">
+        <div class="step-card">
+          <div class="step-number">1</div>
+          <h3 class="step-title">Hesap Oluşturun</h3>
+          <p class="step-description">
+            Hızlı ve kolay kayıt ile hesabınızı oluşturun.
+          </p>
+        </div>
+      </div>
+
+      <div nz-col [nzXs]="24" [nzMd]="8">
+        <div class="step-card">
+          <div class="step-number">2</div>
+          <h3 class="step-title">Kategori Oluşturun</h3>
+          <p class="step-description">
+            Görevlerinizi organize etmek için kategoriler ekleyin.
+          </p>
+        </div>
+      </div>
+
+      <div nz-col [nzXs]="24" [nzMd]="8">
+        <div class="step-card">
+          <div class="step-number">3</div>
+          <h3 class="step-title">Görev Ekleyin</h3>
+          <p class="step-description">
+            Görevlerinizi oluşturun, takip edin ve tamamlayın!
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,91 @@
+<!-- ============================================================================
+     HEADER NAVIGATION BAR
+     ============================================================================
+     Authentication durumuna göre farklı menü gösterir
+     ========================================================================== -->
+<nav class="navbar navbar-light">
+  <div class="container">
+    <!-- Logo / Brand -->
+    <a class="navbar-brand">ToDo App</a>
+
+    <!-- ==========================================================================
+         LOGGED OUT USERS - Giriş yapmamış kullanıcılar için menü
+         ========================================================================== -->
+    <ul *ifAuthenticated="false" class="nav navbar-nav pull-xs-right">
+      <li class="nav-item">
+        <a 
+          class="nav-link" 
+          routerLink="/info" 
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }">
+          Home
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a 
+          class="nav-link" 
+          routerLink="/login" 
+          routerLinkActive="active">
+          Sign in
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a 
+          class="nav-link" 
+          routerLink="/register" 
+          routerLinkActive="active">
+          Sign up
+        </a>
+      </li>
+    </ul>
+
+    <!-- ==========================================================================
+         LOGGED IN USERS - Giriş yapmış kullanıcılar için menü
+         ========================================================================== -->
+    <ul *ifAuthenticated="true" class="nav navbar-nav pull-xs-right">
+      <li class="nav-item">
+        <a class="nav-link">
+          Home
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a class="nav-link">
+          New Todo
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a 
+          class="nav-link" 
+          (click)="onSignOut()"
+          style="cursor: pointer;">
+          Sign Out
+        </a>
+      </li>
+
+      <!-- Current User Email - Profile Link -->
+      <!-- NOT: 
+      a) async pipe (|) ile currentUser$ observable'ına currentUser 
+      degiskeni ile abone oluyoruz
+      b) async pipe sonucunda o anki User kim ise o donuyor
+      ve currentUser degiskenine ataniyor
+      c) currentUser degiskeni null ise (falsy) if'in icindeki blok 
+      render edilmiyor. currentUser degiskeni icinde User var ise (truthy)
+      if'in icindeki blok render ediliyor  -->
+      @if (currentUser$ | async; as currentUser) {
+        <li class="nav-item">
+          <a
+            class="nav-link"
+            routerLink="/profile"
+            routerLinkActive="active">
+            <img [src]="'/images/anonymous-user.png'" class="user-pic" alt="User avatar" />
+            {{ currentUser.email }}
+          </a>
+        </li>
+      }
+    </ul>
+  </div>
+</nav>

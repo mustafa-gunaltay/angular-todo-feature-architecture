@@ -1,0 +1,321 @@
+/* ============================================================================
+   INFO PAGE CONTAINER (Ana Kapsayıcı)
+   ============================================================================
+   Landing page ana container
+   ========================================================================== */
+.info-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  animation: fadeIn 0.5s ease-in;
+}
+
+/* ============================================================================
+   HERO SECTION (Ana Başlık Bölümü)
+   ============================================================================
+   ========================================================================== */
+.hero-section {
+  text-align: center;
+  padding: 60px 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 16px;
+  color: white;
+  margin-bottom: 48px;
+  box-shadow: 0 10px 40px rgba(102, 126, 234, 0.3);
+}
+
+.hero-content {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.hero-icon {
+  font-size: 64px;
+  display: block;
+  margin-bottom: 20px;
+  animation: float 3s ease-in-out infinite;
+}
+
+.hero-title {
+  font-size: 48px;
+  font-weight: 700;
+  margin: 0 0 16px 0;
+  line-height: 1.2;
+}
+
+.hero-subtitle {
+  font-size: 24px;
+  font-weight: 500;
+  margin: 0 0 12px 0;
+  opacity: 0.95;
+}
+
+.hero-description {
+  font-size: 18px;
+  margin: 0 0 32px 0;
+  opacity: 0.9;
+}
+
+.cta-buttons {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.cta-button {
+  min-width: 180px;
+  height: 48px;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.cta-primary {
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.cta-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+/* ============================================================================
+   SECTION COMMON STYLES (Bölüm Ortak Stilleri)
+   ============================================================================
+   ========================================================================== */
+.section-title {
+  text-align: center;
+  font-size: 36px;
+  font-weight: 700;
+  margin: 0 0 16px 0;
+  color: #262626;
+}
+
+.section-subtitle {
+  text-align: center;
+  font-size: 18px;
+  color: #8c8c8c;
+  margin: 0 0 48px 0;
+}
+
+/* ============================================================================
+   FEATURES SECTION (Özellikler Bölümü)
+   ============================================================================
+   ========================================================================== */
+.features-section {
+  margin-bottom: 60px;
+}
+
+.features-grid {
+  margin-top: 24px;
+}
+
+.feature-card {
+  height: 100%;
+  border-radius: 12px;
+  transition: all 0.3s ease;
+}
+
+.feature-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+}
+
+.feature-card-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.feature-icon {
+  font-size: 28px;
+}
+
+.feature-description {
+  color: #595959;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* ============================================================================
+   HOW IT WORKS SECTION (Nasıl Çalışır Bölümü)
+   ============================================================================
+   ========================================================================== */
+.how-it-works-section {
+  margin-bottom: 60px;
+}
+
+.steps-container {
+  margin-top: 24px;
+}
+
+.step-card {
+  text-align: center;
+  padding: 32px 20px;
+  background: #f9f9f9;
+  border-radius: 12px;
+  height: 100%;
+  transition: all 0.3s ease;
+}
+
+.step-card:hover {
+  background: #f0f0f0;
+  transform: translateY(-4px);
+}
+
+.step-number {
+  width: 60px;
+  height: 60px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0 auto 20px;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.step-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #262626;
+  margin: 0 0 12px 0;
+}
+
+.step-description {
+  color: #595959;
+  line-height: 1.6;
+  margin: 0;
+  font-size: 15px;
+}
+
+/* ============================================================================
+   ANIMATIONS (Animasyonlar)
+   ============================================================================
+   ========================================================================== */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* ============================================================================
+   RESPONSIVE DESIGN (Mobil Uyumluluk)
+   ============================================================================
+   ========================================================================== */
+@media (max-width: 768px) {
+  .info-container {
+    padding: 24px 16px;
+  }
+
+  .hero-section {
+    padding: 40px 20px;
+  }
+
+  .hero-icon {
+    font-size: 48px;
+  }
+
+  .hero-title {
+    font-size: 32px;
+  }
+
+  .hero-subtitle {
+    font-size: 18px;
+  }
+
+  .hero-description {
+    font-size: 16px;
+  }
+
+  .section-title {
+    font-size: 28px;
+  }
+
+  .section-subtitle {
+    font-size: 16px;
+  }
+
+  .cta-buttons {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cta-button {
+    width: 100%;
+  }
+
+  .final-cta-title {
+    font-size: 28px;
+  }
+
+  .final-cta-text {
+    font-size: 16px;
+  }
+
+  .final-cta-buttons button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-icon {
+    font-size: 40px;
+  }
+
+  .hero-title {
+    font-size: 28px;
+  }
+
+  .section-title {
+    font-size: 24px;
+  }
+
+  .step-number {
+    width: 50px;
+    height: 50px;
+    font-size: 24px;
+  }
+
+  .stat-icon {
+    font-size: 36px;
+  }
+
+  .stat-value {
+    font-size: 20px;
+  }
+}
+
+/* ============================================================================
+   NG-ZORRO OVERRIDES (NG-Zorro Özelleştirmeleri)
+   ============================================================================
+   ========================================================================== */
+::ng-deep .ant-card-body {
+  padding: 24px;
+}
+
+::ng-deep .ant-divider {
+  margin: 48px 0;
+  border-color: #e8e8e8;
+}
