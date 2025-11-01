@@ -148,6 +148,201 @@ export class ProfileService {
   }
 
   /**
+   * Kullanıcı bilgilerini güncelle (Selective Update Pattern)
+   * 
+   * @param id - Güncellenecek kullanıcının ID'si
+   * @param email - Yeni email adresi (opsiyonel - sadece güncellemek istiyorsanız gönderin)
+   * @param password - Yeni şifre (opsiyonel - sadece güncellemek istiyorsanız gönderin)
+   * @returns Observable<string> - Başarı mesajı
+   * 
+   * Backend Endpoint: PUT /api/user/{id}
+   * 
+   * Backend Response:
+   * - Başarılı: 204 No Content (güncelleme başarılı ama dönecek body yok)
+   * - Validation Error: 400 Bad Request + BaseResponse { hasValidationErrors: true, validationErrors: {...} }
+   * - User Not Found: 404 Not Found + BaseResponse { errors: ["User not found"] }
+   * - Duplicate Email: 409 Conflict + BaseResponse { errors: ["Email address is already in use"] }
+   * - Auth Error: 401 Unauthorized (JWT token gerekli)
+   * 
+   * Command Handler: UpdateUserCommandHandler
+   * - Selective Update Pattern: Sadece gönderilen alanlar güncellenir
+   * - Email uniqueness kontrolü (mevcut kullanıcı hariç)
+   * - Password hashleme (domain method ile)
+   * - Performance Monitoring: >1000ms ise warning loglanır
+   * - Domain validasyonları (ChangeEmail, ApplyNewPassword methods)
+   * 
+   * Validation Rules:
+   * - UserId: 0'dan büyük olmalı
+   * - Email: Geçerli email formatı, max 256 karakter (sadece gönderilirse validate edilir)
+   * - Password: Min 6, max 200 karakter (sadece gönderilirse validate edilir)
+   * 
+   * ⚠️ ÖNEMLİ: En az bir alan (email veya password) gönderilmelidir
+   * 
+   * @example
+   * // Sadece email güncelleme
+   * this.profileService.updateUserById(1008, 'newemail@example.com').subscribe({
+   *   next: (message) => console.log('Başarı:', message),
+   *   error: (err) => console.error('Hata:', err)
+   * });
+   * 
+   * @example
+   * // Sadece password güncelleme
+   * this.profileService.updateUserById(1008, undefined, 'newPassword123').subscribe({
+   *   next: (msg) => alert('Şifre güncellendi'),
+   *   error: (err) => alert(err.message)
+   * });
+   * 
+   * @example
+   * // Hem email hem password güncelleme
+   * this.profileService.updateUserById(1008, 'new@email.com', 'newPass123').subscribe({
+   *   next: (msg) => {
+   *     console.log(msg); // "User updated successfully"
+   *     // Token'ı yenileme gerekebilir (email değiştiğinde)
+   *     this.userService.refreshToken();
+   *   }
+   * });
+   */
+  updateUserById(id: number, email?: string, password?: string): Observable<string> {
+    this.logger.debug('Kullanıcı güncelleme işlemi başlatılıyor', { 
+      userId: id, 
+      hasEmail: !!email, 
+      hasPassword: !!password 
+    }, 'ProfileService');
+
+    // Request body oluştur (sadece gönderilen alanları dahil et)
+    const updateRequest: any = {};
+    
+    if (email !== undefined && email !== null) {
+      updateRequest.email = email;
+    }
+    
+    if (password !== undefined && password !== null) {
+      updateRequest.password = password;
+    }
+
+    // En az bir alan gönderilmeli kontrolü
+    if (Object.keys(updateRequest).length === 0) {
+      this.logger.warn('Güncelleme için hiçbir alan gönderilmedi', { userId: id }, 'ProfileService');
+      return throwError(() => new Error('Güncellemek için en az bir alan (email veya password) gönderilmelidir'));
+    }
+
+    this.logger.debug('Update Request Body', { updateRequest, userId: id }, 'ProfileService');
+
+    return this.http.put<BaseResponse<void>>(`${this.apiUrl}/${id}`, updateRequest, {
+      // observe: 'response' kullanarak tam HTTP response'u alıyoruz
+      // Bu sayede 204 No Content status code'u alabiliriz
+      observe: 'response'
+    }).pipe(
+      map(response => {
+        this.logger.debug('Update Response', { status: response.status, userId: id }, 'ProfileService');
+        
+        const body = response.body;
+        
+        // 204 No Content = Başarılı güncelleme (backend'den body dönmez)
+        if (response.status === 204) {
+          this.logger.info('Kullanıcı başarıyla güncellendi (204 No Content)', { 
+            userId: id, 
+            updatedFields: Object.keys(updateRequest) 
+          }, 'ProfileService');
+          return 'Kullanıcı bilgileri başarıyla güncellendi';
+        }
+        
+        // 200 OK da olabilir (bazı backend'ler 200 döner)
+        if (response.status === 200) {
+          let successMessage = 'Kullanıcı başarıyla güncellendi';
+          
+          if (body && body.successes && body.successes.length > 0) {
+            successMessage = body.successes.join(', ');
+          }
+          
+          this.logger.info('Kullanıcı başarıyla güncellendi (200 OK)', { 
+            userId: id, 
+            message: successMessage 
+          }, 'ProfileService');
+          
+          return successMessage;
+        }
+        
+        // Beklenmeyen durum
+        this.logger.warn('Beklenmeyen status code', { status: response.status, userId: id }, 'ProfileService');
+        return 'Kullanıcı güncellendi';
+      }),
+      catchError(error => {
+        this.logger.error('Kullanıcı güncelleme hatası', { 
+          error, 
+          userId: id, 
+          status: error.status 
+        }, 'ProfileService');
+        
+        // 400 Bad Request - Validation hatası
+        if (error.status === 400) {
+          // Validation errors varsa
+          if (error.error && error.error.hasValidationErrors) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            this.logger.error('Validation hatası', { errorMessage, validationErrors: error.error.validationErrors }, 'ProfileService');
+            throw new Error(errorMessage || 'Geçersiz veri formatı');
+          }
+          
+          // Genel backend hatası
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            throw new Error(errorMessage || 'Kullanıcı güncellenemedi');
+          }
+          
+          throw new Error('Geçersiz veri. Lütfen girdiğiniz bilgileri kontrol edin.');
+        }
+        
+        // 404 Not Found - Kullanıcı bulunamadı
+        if (error.status === 404) {
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            this.logger.error('Kullanıcı bulunamadı', { errorMessage, userId: id }, 'ProfileService');
+            throw new Error(errorMessage || 'Kullanıcı bulunamadı');
+          }
+          throw new Error('Kullanıcı bulunamadı. Kullanıcı silinmiş veya mevcut olmayabilir.');
+        }
+        
+        // 409 Conflict - Email zaten kullanımda
+        if (error.status === 409) {
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            this.logger.error('Email çakışması', { errorMessage, userId: id, email }, 'ProfileService');
+            throw new Error(errorMessage || 'Bu email adresi zaten kullanılıyor');
+          }
+          throw new Error('Bu email adresi zaten başka bir kullanıcı tarafından kullanılıyor.');
+        }
+        
+        // 401 Unauthorized - Token geçersiz veya yok
+        if (error.status === 401) {
+          throw new Error('Yetkilendirme hatası. Lütfen tekrar giriş yapın.');
+        }
+        
+        // 403 Forbidden - Erişim izni yok
+        if (error.status === 403) {
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            throw new Error(errorMessage || 'Bu kullanıcıyı güncelleme yetkiniz yok');
+          }
+          throw new Error('Bu kullanıcıyı güncelleme yetkiniz yok. Sadece kendi hesabınızı güncelleyebilirsiniz.');
+        }
+        
+        // 500+ Server Error
+        if (error.status >= 500) {
+          throw new Error('Sunucu hatası. Lütfen daha sonra tekrar deneyin.');
+        }
+        
+        // 0 - Backend'e bağlanılamıyor
+        if (error.status === 0) {
+          throw new Error('Backend\'e bağlanılamıyor. Lütfen backend\'in çalıştığından emin olun.');
+        }
+        
+        // Diğer hatalar
+        return throwError(() => error);
+      })
+    );
+  }
+
+  /**
    * Kullanıcıyı sil (Soft Delete)
    * 
    * @param id - Silinecek kullanıcının ID'si

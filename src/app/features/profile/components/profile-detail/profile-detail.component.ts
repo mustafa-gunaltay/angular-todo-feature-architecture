@@ -211,7 +211,7 @@ export class ProfileDetailComponent implements OnInit {
       )
       .subscribe({
         next: (profile) => {
-          this.logger.info('Profil detayı başarıyla yüklendi', { profile });
+          this.logger.info('Profil detayı başarıyla yüklendi', { profile }, 'ProfileDetailComponent');
           this.profile = profile;
           this.loadingState = LoadingState.LOADED;
         },
@@ -240,7 +240,7 @@ export class ProfileDetailComponent implements OnInit {
   editProfile(): void {
     if (this.profile) {
       this.logger.debug('Profil düzenleme sayfasına git', { userId: this.profile.id });
-      //void this.router.navigate(['/profile', 'edit']);
+      void this.router.navigate(['/profile', 'edit']);
     }
   }
 

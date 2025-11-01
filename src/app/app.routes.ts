@@ -56,7 +56,18 @@ export const routes: Routes = [
   {
     // Profile sayfası: /profile
     path: 'profile',
-    loadComponent: () => import('./features/profile/components/profile-detail/profile-detail.component')
-      .then(m => m.ProfileDetailComponent)
+    children: [
+      {
+        // Profile detail sayfası: /profile
+        path: '',
+        loadComponent: () => import('./features/profile/components/profile-detail/profile-detail.component')
+          .then(m => m.ProfileDetailComponent)
+      },
+      {
+        // Profile edit sayfası: /profile/edit
+        path: 'edit',
+        loadComponent: () => import('./features/profile/components/profile-edit/profile-edit.component')
+      }
+    ]
   }
 ];

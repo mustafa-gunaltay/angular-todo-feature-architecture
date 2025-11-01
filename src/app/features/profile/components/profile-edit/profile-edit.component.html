@@ -1,0 +1,89 @@
+<div class="profile-edit-page">
+  <div class="container page">
+    <div class="row">
+      <div class="col-md-6 offset-md-3 col-xs-12">
+        <h1 class="text-xs-center">Profili Düzenle</h1>
+        <p class="text-xs-center">
+          Email ve/veya şifrenizi güncelleyebilirsiniz
+        </p>
+        
+        <!-- Error display -->
+        <app-list-errors [errors]="errors" />
+        
+        <!-- Validation Error Message -->
+        @if (validationErrorMessage && !isSubmitting) {
+          <div class="alert alert-warning">
+            {{ validationErrorMessage }}
+          </div>
+        }
+        
+        <!-- Profile Edit Form -->
+        <form [formGroup]="profileForm" (ngSubmit)="submitForm()">
+          <fieldset [disabled]="isSubmitting">
+            <!-- Email Field -->
+            <fieldset class="form-group">
+              <label for="email">Email Adresi (Opsiyonel)</label>
+              <input
+                id="email"
+                formControlName="email"
+                placeholder="yeni@email.com"
+                class="form-control form-control-lg"
+                type="email"
+                autocomplete="email"
+              />
+              <small class="form-text">Boş bırakırsanız email adresiniz değişmez</small>
+            </fieldset>
+            
+            <!-- Password Field -->
+            <fieldset class="form-group">
+              <label for="password">Yeni Şifre (Opsiyonel)</label>
+              <input
+                id="password"
+                formControlName="password"
+                placeholder="En az 6 karakter"
+                class="form-control form-control-lg"
+                type="password"
+                autocomplete="new-password"
+              />
+              <small class="form-text">Boş bırakırsanız şifreniz değişmez</small>
+            </fieldset>
+            
+            <!-- Confirm Password Field -->
+            <fieldset class="form-group">
+              <label for="confirmPassword">Şifre Onayı</label>
+              <input
+                id="confirmPassword"
+                formControlName="confirmPassword"
+                placeholder="Şifrenizi tekrar girin"
+                class="form-control form-control-lg"
+                type="password"
+                autocomplete="new-password"
+              />
+              <small class="form-text">Şifre girdiğinizde onay gereklidir</small>
+            </fieldset>
+            
+            <!-- Buttons -->
+            <div class="button-group">
+              <button
+                type="button"
+                class="btn btn-lg btn-secondary"
+                [disabled]="isSubmitting"
+                (click)="cancel()"
+              >
+                İptal
+              </button>
+              
+              <button
+                class="btn btn-lg btn-primary"
+                [disabled]="!isFormValid || isSubmitting"
+                type="submit"
+              >
+                {{ isSubmitting ? 'Güncelleniyor...' : 'Profili Güncelle' }}
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

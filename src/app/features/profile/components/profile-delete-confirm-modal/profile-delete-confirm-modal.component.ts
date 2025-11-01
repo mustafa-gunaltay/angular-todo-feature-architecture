@@ -90,7 +90,7 @@ export class ProfileDeleteConfirmModalComponent {
    * Modal'ı kapatır
    */
   onCancel(): void {
-    this.logger.debug('Hesap silme işlemi iptal edildi', { userId: this.data.userId });
+    this.logger.debug('Hesap silme işlemi iptal edildi', { userId: this.data.userId }, 'ProfileDeleteConfirmModalComponent');
     this.modalRef.close();
   }
 
