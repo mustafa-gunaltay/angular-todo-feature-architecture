@@ -111,8 +111,8 @@ export default class AuthComponent implements OnInit {
           email: user.email 
         }, 'AuthComponent');
         
-        // Login başarılı - Categories home sayfasına yönlendir
-        void this.router.navigate(['/categories']);
+        // Login başarılı - Tasks sayfasına yönlendir
+        void this.router.navigate(['/tasks']);
       },
       error: (err) => {
         this.logger.error('Authentication hatası', { 

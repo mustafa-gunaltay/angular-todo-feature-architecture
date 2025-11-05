@@ -1,0 +1,198 @@
+/* ============================================================================
+   TASK DETAIL CONTAINER
+   ========================================================================== */
+.task-detail-container {
+  padding: 24px;
+  max-width: 900px;
+  margin: 0 auto;
+  min-height: calc(100vh - 64px);
+}
+
+/* ============================================================================
+   LOADING CONTAINER
+   ========================================================================== */
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 400px;
+  flex-direction: column;
+}
+
+/* ============================================================================
+   BREADCRUMB STYLING
+   ========================================================================== */
+nz-breadcrumb {
+  background-color: #f5f5f5;
+  padding: 12px 16px;
+  border-radius: 4px;
+}
+
+nz-breadcrumb a {
+  color: #1890ff;
+  text-decoration: none;
+  transition: color 0.3s;
+}
+
+nz-breadcrumb a:hover {
+  color: #40a9ff;
+  text-decoration: underline;
+}
+
+/* ============================================================================
+   CARD CUSTOMIZATION
+   ========================================================================== */
+nz-card {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+}
+
+/* ============================================================================
+   DESCRIPTIONS STYLING
+   ========================================================================== */
+::ng-deep .ant-descriptions-item-label {
+  font-weight: 600;
+  color: #262626;
+  width: 180px;
+}
+
+::ng-deep .ant-descriptions-item-content {
+  color: #595959;
+}
+
+/* ============================================================================
+   DUE DATE CLASSES (TaskModelHelper.getDueDateClass)
+   ========================================================================== */
+.normal-date {
+  color: #262626;
+}
+
+.soon-date {
+  color: #faad14;
+  font-weight: 500;
+}
+
+.overdue-date {
+  color: #ff4d4f;
+  font-weight: 600;
+}
+
+/* ============================================================================
+   TAG STYLING
+   ========================================================================== */
+nz-tag {
+  border-radius: 4px;
+  padding: 4px 12px;
+  font-weight: 500;
+}
+
+/* ============================================================================
+   ALERT CUSTOMIZATION
+   ========================================================================== */
+nz-alert {
+  border-radius: 6px;
+}
+
+/* ============================================================================
+   BUTTON GROUP STYLING
+   ========================================================================== */
+::ng-deep .ant-card-extra > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ============================================================================
+   RESPONSIVE DESIGN
+   ========================================================================== */
+@media (max-width: 768px) {
+  .task-detail-container {
+    padding: 16px;
+  }
+
+  ::ng-deep .ant-descriptions-item-label {
+    width: 120px;
+  }
+
+  /* Mobilde butonları dikey hizala */
+  ::ng-deep .ant-card-extra {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .task-detail-container {
+    padding: 12px;
+  }
+
+  ::ng-deep .ant-descriptions-view {
+    table-layout: fixed;
+  }
+  
+  /* Butonları tam genişlik yap */
+  ::ng-deep .ant-card-extra button {
+    width: 100%;
+  }
+}
+
+/* ============================================================================
+   ANIMATION
+   ========================================================================== */
+.task-detail-container {
+  animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ============================================================================
+   LOADING SPINNER
+   ========================================================================== */
+::ng-deep .ant-spin-lg .ant-spin-dot {
+  font-size: 48px;
+}
+
+::ng-deep .ant-spin-text {
+  margin-top: 16px;
+  font-size: 16px;
+  color: #595959;
+}
+
+/* ============================================================================
+   LIST ERRORS COMPONENT STYLING
+   ========================================================================== */
+app-list-errors {
+  display: block;
+  margin-bottom: 16px;
+}
+
+::ng-deep app-list-errors .ant-alert {
+  border-radius: 6px;
+}
+
+/* ============================================================================
+   CATEGORY TAGS STYLING
+   ========================================================================== */
+.task-detail-container nz-tag[nzColor="purple"] {
+  background-color: #f9f0ff;
+  border-color: #d3adf7;
+  color: #722ed1;
+}
+
+/* ============================================================================
+   STATUS ICONS IN TITLE
+   ========================================================================== */
+::ng-deep .ant-card-head-title {
+  display: flex;
+  align-items: center;
+  font-size: 18px;
+}

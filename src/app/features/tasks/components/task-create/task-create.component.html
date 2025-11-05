@@ -1,0 +1,252 @@
+<!-- ============================================================================ -->
+<!-- BREADCRUMB NAVIGATION -->
+<!-- ============================================================================ -->
+<nz-breadcrumb>
+  <nz-breadcrumb-item>
+    <a routerLink="/tasks">Görevler</a>
+  </nz-breadcrumb-item>
+  <nz-breadcrumb-item>Yeni Görev</nz-breadcrumb-item>
+</nz-breadcrumb>
+
+<!-- ============================================================================ -->
+<!-- CREATE FORM CARD -->
+<!-- ============================================================================ -->
+<nz-card 
+  [nzTitle]="cardTitle"
+  class="create-card">
+  
+  <!-- Card Title Template -->
+  <ng-template #cardTitle>
+    <div class="card-title-wrapper">
+      <span class="card-title-icon">✅</span>
+      <span class="card-title-text">Yeni Görev Oluştur</span>
+    </div>
+  </ng-template>
+
+  <!-- ========================================================================== -->
+  <!-- ERROR DISPLAY COMPONENT -->
+  <!-- ========================================================================== -->
+  <app-list-errors 
+    *ngIf="errors" 
+    [errors]="errors"
+    class="error-display">
+  </app-list-errors>
+
+  <!-- ========================================================================== -->
+  <!-- REACTIVE FORM -->
+  <!-- ========================================================================== -->
+  <form 
+    nz-form 
+    [formGroup]="taskForm" 
+    (ngSubmit)="submitForm()"
+    nzLayout="vertical">
+    
+    <!-- ====================================================================== -->
+    <!-- TITLE FIELD -->
+    <!-- ====================================================================== -->
+    <nz-form-item>
+      <nz-form-label nzRequired nzFor="title">
+        Görev Başlığı
+      </nz-form-label>
+      <nz-form-control 
+        [nzErrorTip]="titleErrorTpl"
+        nzHasFeedback>
+        <input 
+          nz-input 
+          id="title"
+          formControlName="title" 
+          placeholder="Örn: Rapor hazırla, Alışveriş yap, Toplantıya katıl" 
+          [disabled]="submitState === LoadingState.LOADING"
+          maxlength="200"
+          autocomplete="off" />
+        
+        <!-- Error Template -->
+        <ng-template #titleErrorTpl let-control>
+          @if (control.hasError('required')) {
+            Görev başlığı zorunludur
+          }
+          @if (control.hasError('maxlength')) {
+            Görev başlığı en fazla 200 karakter olabilir
+          }
+        </ng-template>
+      </nz-form-control>
+    </nz-form-item>
+
+    <!-- ====================================================================== -->
+    <!-- DESCRIPTION FIELD -->
+    <!-- ====================================================================== -->
+    <nz-form-item>
+      <nz-form-label nzFor="description">
+        Açıklama
+        <span class="optional-label">(Opsiyonel)</span>
+      </nz-form-label>
+      <nz-form-control 
+        [nzErrorTip]="descErrorTpl"
+        nzHasFeedback>
+        <textarea 
+          nz-input 
+          id="description"
+          formControlName="description" 
+          placeholder="Görev açıklamasını girin (opsiyonel)"
+          [disabled]="submitState === LoadingState.LOADING"
+          [nzAutosize]="{ minRows: 4, maxRows: 8 }"
+          maxlength="1000"
+          autocomplete="off">
+        </textarea>
+        
+        <!-- Error Template -->
+        <ng-template #descErrorTpl let-control>
+          @if (control.hasError('maxlength')) {
+            Açıklama en fazla 1000 karakter olabilir
+          }
+        </ng-template>
+        
+        <!-- Character Counter -->
+        <div class="character-counter">
+          {{ taskForm.get('description')?.value?.length || 0 }} / 1000 karakter
+        </div>
+      </nz-form-control>
+    </nz-form-item>
+
+    <!-- ====================================================================== -->
+    <!-- PRIORITY SELECT FIELD -->
+    <!-- ====================================================================== -->
+    <nz-form-item>
+      <nz-form-label nzRequired nzFor="priority">
+        Öncelik Seviyesi
+      </nz-form-label>
+      <nz-form-control 
+        [nzErrorTip]="priorityErrorTpl"
+        nzHasFeedback>
+        <nz-select 
+          id="priority"
+          formControlName="priority"
+          nzPlaceHolder="Öncelik seçiniz"
+          [disabled]="submitState === LoadingState.LOADING"
+          nzShowSearch
+          class="priority-select">
+          @for (option of priorityOptions; track option.value) {
+            <nz-option 
+              [nzValue]="option.value" 
+              [nzLabel]="option.label">
+              <span [class]="'priority-option-' + option.color">
+                <i nz-icon 
+                   [nzType]="option.value === 2 ? 'exclamation-circle' : option.value === 1 ? 'info-circle' : 'check-circle'" 
+                   nzTheme="fill">
+                </i>
+                {{ option.label }}
+              </span>
+            </nz-option>
+          }
+        </nz-select>
+        
+        <!-- Error Template -->
+        <ng-template #priorityErrorTpl let-control>
+          @if (control.hasError('required')) {
+            Öncelik seviyesi seçilmelidir
+          }
+        </ng-template>
+      </nz-form-control>
+    </nz-form-item>
+
+    <!-- ====================================================================== -->
+    <!-- DUE DATE PICKER FIELD -->
+    <!-- ====================================================================== -->
+    <nz-form-item>
+      <nz-form-label nzFor="dueDate">
+        Son Teslim Tarihi
+        <span class="optional-label">(Opsiyonel)</span>
+        @if (taskForm.get('priority')?.value === 2) {
+          <span class="high-priority-note">
+            - Yüksek öncelikli görevler için zorunlu
+          </span>
+        }
+      </nz-form-label>
+      <nz-form-control nzHasFeedback>
+        <nz-date-picker 
+          id="dueDate"
+          formControlName="dueDate"
+          nzPlaceHolder="Tarih seçiniz"
+          [disabled]="submitState === LoadingState.LOADING"
+          [nzDisabledDate]="disabledDate"
+          nzFormat="dd/MM/yyyy"
+          nzShowToday
+          class="due-date-picker">
+        </nz-date-picker>
+        
+        <div class="field-hint">
+          <i nz-icon nzType="info-circle" nzTheme="outline"></i>
+          Sadece gelecek tarihler seçilebilir
+        </div>
+      </nz-form-control>
+    </nz-form-item>
+
+    <!-- ====================================================================== -->
+    <!-- FORM ACTIONS -->
+    <!-- ====================================================================== -->
+    <nz-form-item class="form-actions">
+      <nz-form-control>
+        <!-- Submit Button -->
+        <button 
+          nz-button 
+          nzType="primary" 
+          type="submit"
+          [nzLoading]="submitState === LoadingState.LOADING"
+          [disabled]="taskForm.invalid || submitState === LoadingState.LOADING"
+          class="submit-button">
+          @if (submitState !== LoadingState.LOADING) {
+            <span>
+              <i nz-icon nzType="plus-circle" nzTheme="outline"></i>
+              Görev Oluştur
+            </span>
+          }
+          @if (submitState === LoadingState.LOADING) {
+            <span>
+              Oluşturuluyor...
+            </span>
+          }
+        </button>
+        
+        <!-- Cancel Button -->
+        <button 
+          nz-button 
+          nzType="default" 
+          type="button"
+          (click)="cancel()"
+          [disabled]="submitState === LoadingState.LOADING"
+          class="cancel-button">
+          <i nz-icon nzType="close-circle" nzTheme="outline"></i>
+          İptal
+        </button>
+      </nz-form-control>
+    </nz-form-item>
+  </form>
+</nz-card>
+
+<!-- ============================================================================ -->
+<!-- INFO CARD (Optional - Best Practices) -->
+<!-- ============================================================================ -->
+<nz-card 
+  nzTitle="💡 İpuçları" 
+  class="info-card">
+  <ul class="tips-list">
+    <li>
+      <strong>Görev Başlığı:</strong> Kısa ve açıklayıcı olmalıdır (max 200 karakter)
+    </li>
+    <li>
+      <strong>Açıklama:</strong> Görev detaylarını buraya ekleyebilirsiniz (max 1000 karakter)
+    </li>
+    <li>
+      <strong>Öncelik Seviyesi:</strong> 
+      <span class="priority-example high">Yüksek</span> (Son tarih zorunlu),
+      <span class="priority-example medium">Orta</span> veya
+      <span class="priority-example low">Düşük</span> seçebilirsiniz
+    </li>
+    <li>
+      <strong>Son Teslim Tarihi:</strong> Sadece gelecek tarihler seçilebilir. Yüksek öncelikli görevler için zorunludur.
+    </li>
+    <li>
+      <strong>Kategoriler:</strong> Görevi oluşturduktan sonra detay sayfasından kategorilere atayabilirsiniz
+    </li>
+  </ul>
+</nz-card>

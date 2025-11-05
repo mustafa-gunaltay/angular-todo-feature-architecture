@@ -54,6 +54,37 @@ export const routes: Routes = [
     ]
   },
   {
+    path: 'tasks',
+    children: [
+      {
+        // Task list sayfası: /tasks
+        path: '',
+        loadComponent: () => import('./features/tasks/components/task-list/task-list.component')
+          .then(m => m.TaskListComponent)
+      },
+      {
+        // Yeni task oluşturma sayfası: /tasks/create
+        // NOT: Bu route :id ve :id/edit route'larından ÖNCE olmalı, yoksa 'create' bir id olarak algılanır
+        path: 'create',
+        loadComponent: () => import('./features/tasks/components/task-create/task-create.component')
+          .then(m => m.TaskCreateComponent)
+      },
+      {
+        // Task düzenleme sayfası: /tasks/:id/edit (örn: /tasks/123/edit)
+        // NOT: Bu route :id route'undan ÖNCE olmalı, yoksa 'edit' bir id olarak algılanır
+        path: ':id/edit',
+        loadComponent: () => import('./features/tasks/components/task-edit/task-edit.component')
+          .then(m => m.TaskEditComponent)
+      },
+      {
+        // Task detay sayfası: /tasks/:id (örn: /tasks/123)
+        path: ':id',
+        loadComponent: () => import('./features/tasks/components/task-detail/task-detail.component')
+          .then(m => m.TaskDetailComponent)
+      }
+    ]
+  },
+  {
     // Profile sayfası: /profile
     path: 'profile',
     children: [

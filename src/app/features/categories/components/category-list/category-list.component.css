@@ -168,3 +168,41 @@ app-list-errors {
     width: 100%;
   }
 }
+
+/* ============================================================================
+   SAYFA ALT BÖLÜM - GÖREVLERİME GİT BUTONU
+   ========================================================================== */
+.page-footer {
+  margin-top: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px 0;
+  border-top: 1px solid #f0f0f0;
+}
+
+.tasks-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 24px;
+  font-size: 15px;
+  font-weight: 500;
+  border-radius: 6px;
+  transition: all 0.3s ease;
+  border: 2px solid #1890ff;
+  color: #1890ff;
+}
+
+.tasks-button:hover {
+  background: #1890ff;
+  border-color: #1890ff;
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(24, 144, 255, 0.3);
+}
+
+.tasks-button span[nz-icon] {
+  font-size: 18px;
+}

@@ -1,0 +1,211 @@
+<!-- ============================================================================
+     ANA CONTAINER (Main Container)
+     ============================================================================ -->
+<div class="task-list-container">
+  
+  <!-- ==========================================================================
+       SAYFA BAŞLIĞI VE BUTONLAR
+       ========================================================================== -->
+  <div class="page-header">
+    <h2>Görevlerim</h2>
+    
+    <div class="header-actions">
+      <!-- Yeni Görev Butonu -->
+      <button 
+        nz-button 
+        nzType="primary"
+        routerLink="/tasks/create">
+        <i nz-icon nzType="plus-circle" nzTheme="outline"></i>
+        Yeni Görev
+      </button>
+      
+      <!-- Yenile Butonu -->
+      <button 
+        nz-button 
+        nzType="default"
+        (click)="refreshTasks()"
+        [nzLoading]="loadingState === LoadingState.LOADING">
+        <i nz-icon nzType="reload" nzTheme="outline"></i>
+        Yenile
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       HATA MESAJI
+       ========================================================================== -->
+  @if (errors) {
+    <app-list-errors [errors]="errors"></app-list-errors>
+  }
+
+  <!-- ==========================================================================
+       GÖREV TABLOSU
+       ========================================================================== -->
+  <nz-table 
+    #taskTable 
+    [nzData]="tasks" 
+    [nzLoading]="loadingState === LoadingState.LOADING"
+    nzBordered
+    nzShowPagination
+    [nzPageSize]="10">
+    
+    <!-- ======================================================================
+         TABLO BAŞLIKLARI
+         ===================================================================== -->
+    <thead>
+      <tr>
+        <th nzWidth="60px">ID</th>
+        <th>Başlık</th>
+        <th nzWidth="100px">Öncelik</th>
+        <th nzWidth="120px">Son Tarih</th>
+        <th nzWidth="120px">Bitiş Tarihi</th>
+        <th nzWidth="130px">Tamamlanma Durumu</th>
+        <th nzWidth="180px">Görev Sahibi</th>
+        <th nzWidth="140px">Oluşturma Tarihi</th>
+        <th nzWidth="280px">İşlemler</th>
+      </tr>
+    </thead>
+    
+    <!-- ======================================================================
+         TABLO VERİ SATIRLARI
+         ===================================================================== -->
+    <tbody>
+      @for (task of taskTable.data; track task.id) {
+        <tr>
+          
+          <!-- ID SÜTUNU -->
+          <td>{{ task.id }}</td>
+        
+        <!-- BAŞLIK SÜTUNU -->
+        <td>
+          <strong>{{ task.title }}</strong>
+          <!-- Description varsa alt satırda göster -->
+          @if (task.description) {
+            <div class="task-description">
+              {{ task.description }}
+            </div>
+          }
+        </td>
+        
+        <!-- ÖNCELİK SÜTUNU -->
+        <td>
+          <nz-tag [nzColor]="PriorityHelper.getPriorityColor(task.priority)">
+            {{ PriorityHelper.getPriorityText(task.priority) }}
+          </nz-tag>
+        </td>
+        
+        <!-- SON TARİH SÜTUNU -->
+        <td>
+          @if (task.dueDate) {
+            <span [class]="TaskModelHelper.getDueDateClass(task)">
+              {{ task.dueDate | date: 'dd/MM/yyyy' }}
+              <!-- Gecikmiş mi kontrol et -->
+              @if (TaskModelHelper.isOverdue(task)) {
+                <i nz-icon 
+                   nzType="exclamation-circle" 
+                   nzTheme="fill"
+                   style="color: #ff4d4f; margin-left: 4px;">
+                </i>
+              }
+            </span>
+          } @else {
+            <span style="color: #8c8c8c;">-</span>
+          }
+        </td>
+        
+        <!-- BİTİŞ TARİHİ SÜTUNU (CompletedAt) -->
+        <td>
+          @if (task.completedAt) {
+            <span style="color: #52c41a; font-weight: 500;">
+              {{ task.completedAt | date: 'dd/MM/yyyy HH:mm' }}
+            </span>
+          } @else {
+            <span style="color: #8c8c8c;">-</span>
+          }
+        </td>
+        
+        <!-- TAMAMLANMA DURUMU SÜTUNU -->
+        <td>
+          <nz-tag [nzColor]="task.isCompleted ? 'success' : 'default'">
+            {{ TaskModelHelper.getStatusText(task) }}
+          </nz-tag>
+        </td>
+        
+        <!-- GÖREV SAHİBİ SÜTUNU (UserEmail) -->
+        <td>
+          @if (task.userEmail) {
+            <span style="color: #595959;">
+              <i nzTheme="outline" style="margin-right: 4px;"></i>
+              {{ task.userEmail }}
+            </span>
+          } @else {
+            <span style="color: #8c8c8c;">-</span>
+          }
+        </td>
+        
+        <!-- OLUŞTURMA TARİHİ SÜTUNU -->
+        <td>{{ task.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+        
+        <!-- İŞLEMLER SÜTUNU -->
+        <td>
+          <!-- Bitir/Geri Aç Butonu -->
+          <button 
+            nz-button 
+            [nzType]="task.isCompleted ? 'default' : 'primary'"
+            nzSize="small"
+            [nzLoading]="isTaskToggling(task.id)"
+            (click)="toggleTaskCompletion(task)"
+            style="margin-right: 8px;"
+            class="toggle-button">
+            @if (task.isCompleted) {
+              <span nz-icon nzType="redo" nzTheme="outline"></span>
+              Geri Aç
+            } @else {
+              <span nz-icon nzType="check-circle" nzTheme="outline"></span>
+              Bitir
+            }
+          </button>
+          
+          <!-- Detay Butonu -->
+          <button 
+            nz-button 
+            nzType="default" 
+            nzSize="small"
+            (click)="viewTask(task)"
+            style="margin-right: 8px;">
+            <span nz-icon nzType="eye" nzTheme="outline"></span>
+            Detay
+          </button>
+          
+          <!-- Sil Butonu -->
+          <button 
+            nz-button 
+            nzType="default"
+            nzDanger
+            nzSize="small"
+            [nzLoading]="deleteState === LoadingState.LOADING"
+            (click)="deleteTask(task)">
+            <span nz-icon nzType="delete" nzTheme="outline"></span>
+            Sil
+          </button>
+        </td>
+        </tr>
+      }
+    </tbody>
+  </nz-table>
+
+  <!-- ==========================================================================
+       SAYFA ALT BÖLÜM - KATEGORİLERE GİT BUTONU
+       ========================================================================== -->
+  <div class="page-footer">
+    <button 
+      nz-button 
+      nzType="default"
+      nzSize="large"
+      routerLink="/categories"
+      class="categories-button">
+      <span nz-icon nzType="folder" nzTheme="outline"></span>
+      Kategorilerime Git
+    </button>
+  </div>
+</div>

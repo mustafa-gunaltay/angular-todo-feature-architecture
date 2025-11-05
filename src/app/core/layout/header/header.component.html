@@ -46,13 +46,17 @@
          ========================================================================== -->
     <ul *ifAuthenticated="true" class="nav navbar-nav pull-xs-right">
       <li class="nav-item">
-        <a class="nav-link">
+        <a 
+          class="nav-link" 
+          routerLink="/tasks">
           Home
         </a>
       </li>
 
       <li class="nav-item">
-        <a class="nav-link">
+        <a 
+          class="nav-link" 
+          routerLink="/tasks/create">
           New Todo
         </a>
       </li>

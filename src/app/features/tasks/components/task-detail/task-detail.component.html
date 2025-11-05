@@ -1,0 +1,310 @@
+<!-- ============================================================================
+     TASK DETAIL PAGE (Görev Detay Sayfası)
+     ============================================================================
+     Route: /tasks/:id
+     ========================================================================== -->
+<div class="task-detail-container">
+  
+  <!-- ==========================================================================
+       BREADCRUMB NAVIGATION
+       ========================================================================== -->
+  <nz-breadcrumb style="margin-bottom: 16px;">
+    <nz-breadcrumb-item>
+      <a [routerLink]="['/']">Ana Sayfa</a>
+    </nz-breadcrumb-item>
+    <nz-breadcrumb-item>
+      <a [routerLink]="['/tasks']">Görevler</a>
+    </nz-breadcrumb-item>
+    @if (task) {
+      <nz-breadcrumb-item>
+        {{ task.title }}
+      </nz-breadcrumb-item>
+    }
+    @if (!task && isNotLoaded) {
+      <nz-breadcrumb-item>
+        Detay
+      </nz-breadcrumb-item>
+    }
+  </nz-breadcrumb>
+
+  <!-- ==========================================================================
+       LOADING STATE
+       ========================================================================== -->
+  @if (loadingState === LoadingState.LOADING) {
+    <div class="loading-container">
+      <nz-spin nzTip="Görev yükleniyor..." [nzSize]="'large'"></nz-spin>
+    </div>
+  }
+
+  <!-- ==========================================================================
+       ERROR STATE
+       ========================================================================== -->
+  @if (errors && !isLoading) {
+    <div style="margin-bottom: 16px;">
+      <app-list-errors [errors]="errors"></app-list-errors>
+    </div>
+
+    <div style="text-align: center;">
+      <button 
+        nz-button 
+        nzType="default"
+        (click)="goBack()">
+        ← Görevler Listesine Dön
+      </button>
+    </div>
+  }
+
+  <!-- ==========================================================================
+       TASK DETAIL CARD
+       ========================================================================== -->
+  @if (task && loadingState === LoadingState.LOADED) {
+    <nz-card 
+      [nzTitle]="cardTitleTemplate"
+      [nzExtra]="cardExtraTemplate">
+      
+      <!-- ======================================================================
+           GÖREV BİLGİLERİ
+           ===================================================================== -->
+      <nz-descriptions nzBordered [nzColumn]="1">
+        
+        <!-- ID -->
+        <nz-descriptions-item nzTitle="ID">
+          <nz-tag nzColor="blue">{{ task.id }}</nz-tag>
+        </nz-descriptions-item>
+        
+        <!-- Başlık -->
+        <nz-descriptions-item nzTitle="Başlık">
+          <strong style="font-size: 16px;">{{ task.title }}</strong>
+        </nz-descriptions-item>
+        
+        <!-- Açıklama -->
+        <nz-descriptions-item nzTitle="Açıklama">
+          @if (task.description) {
+            <span>{{ task.description }}</span>
+          } @else {
+            <span style="color: #999;">Açıklama bulunmuyor</span>
+          }
+        </nz-descriptions-item>
+        
+        <!-- Öncelik -->
+        <nz-descriptions-item nzTitle="Öncelik">
+          <nz-tag [nzColor]="PriorityHelper.getPriorityColor(task.priority)">
+            {{ PriorityHelper.getPriorityText(task.priority) }}
+          </nz-tag>
+        </nz-descriptions-item>
+        
+        <!-- Durum -->
+        <nz-descriptions-item nzTitle="Durum">
+          <nz-tag [nzColor]="task.isCompleted ? 'success' : 'default'">
+            {{ TaskModelHelper.getStatusText(task) }}
+          </nz-tag>
+          @if (TaskModelHelper.isOverdue(task)) {
+            <nz-tag nzColor="red" style="margin-left: 8px;">
+              ⚠️ Gecikmiş
+            </nz-tag>
+          }
+        </nz-descriptions-item>
+        
+        <!-- Son Tarih (Due Date) -->
+        <nz-descriptions-item nzTitle="Son Tarih">
+          @if (task.dueDate) {
+            <div>
+              <div style="font-weight: 500;" [class]="TaskModelHelper.getDueDateClass(task)">
+                {{ task.dueDate | date: 'dd MMMM yyyy, HH:mm' }}
+              </div>
+              <div style="color: #999; font-size: 12px; margin-top: 4px;">
+                ({{ task.dueDate | date: 'EEEE' }})
+              </div>
+              @if (TaskModelHelper.getDaysUntilDue(task) !== null) {
+                <div style="margin-top: 4px; font-size: 13px;">
+                  @if (TaskModelHelper.getDaysUntilDue(task)! > 0) {
+                    <span style="color: #52c41a;">
+                      ✓ {{ TaskModelHelper.getDaysUntilDue(task) }} gün kaldı
+                    </span>
+                  } @else if (TaskModelHelper.getDaysUntilDue(task)! === 0) {
+                    <span style="color: #faad14;">
+                      ⚠️ Bugün sona eriyor
+                    </span>
+                  } @else {
+                    <span style="color: #ff4d4f;">
+                      ❌ {{ Math.abs(TaskModelHelper.getDaysUntilDue(task)!) }} gün gecikmiş
+                    </span>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <span style="color: #999;">Belirtilmemiş</span>
+          }
+        </nz-descriptions-item>
+        
+        <!-- Bitiş Tarihi (Completed At) -->
+        <nz-descriptions-item nzTitle="Bitiş Tarihi">
+          @if (task.completedAt) {
+            <div>
+              <div style="font-weight: 500; color: #52c41a;">
+                {{ task.completedAt | date: 'dd MMMM yyyy, HH:mm' }}
+              </div>
+              <div style="color: #999; font-size: 12px; margin-top: 4px;">
+                ({{ task.completedAt | date: 'EEEE' }})
+              </div>
+            </div>
+          } @else {
+            <span style="color: #999;">Henüz tamamlanmadı</span>
+          }
+        </nz-descriptions-item>
+        
+        <!-- Kategoriler -->
+        <nz-descriptions-item nzTitle="Kategoriler">
+          @if (task.categories && task.categories.length > 0) {
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              @for (category of task.categories; track category.id) {
+                <nz-tag nzColor="purple">
+                  📁 {{ category.name }}
+                </nz-tag>
+              }
+            </div>
+          } @else {
+            <span style="color: #999;">Kategori atanmamış</span>
+          }
+        </nz-descriptions-item>
+        
+        <!-- Görev Sahibi -->
+        <nz-descriptions-item nzTitle="Görev Sahibi">
+          @if (task.userEmail) {
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-weight: 500;">{{ task.userEmail }}</span>
+              @if (task.userId) {
+                <nz-tag nzColor="green">Kullanıcı ID: {{ task.userId }}</nz-tag>
+              }
+            </div>
+          } @else {
+            <span style="color: #999;">Bilinmiyor</span>
+          }
+        </nz-descriptions-item>
+        
+        <!-- Oluşturma Tarihi -->
+        <nz-descriptions-item nzTitle="Oluşturma Tarihi">
+          <div>
+            <div style="font-weight: 500;">
+              {{ task.createdAt | date: 'dd MMMM yyyy, HH:mm' }}
+            </div>
+            <div style="color: #999; font-size: 12px; margin-top: 4px;">
+              ({{ task.createdAt | date: 'EEEE' }})
+            </div>
+          </div>
+        </nz-descriptions-item>
+        
+        <!-- Güncellenme Tarihi -->
+        @if (task.updatedAt) {
+          <nz-descriptions-item nzTitle="Son Güncellenme">
+            <div>
+              <div style="font-weight: 500;">
+                {{ task.updatedAt | date: 'dd MMMM yyyy, HH:mm' }}
+              </div>
+              <div style="color: #999; font-size: 12px; margin-top: 4px;">
+                ({{ task.updatedAt | date: 'EEEE' }})
+              </div>
+            </div>
+          </nz-descriptions-item>
+        }
+        
+      </nz-descriptions>
+
+      <!-- ======================================================================
+           ALT BİLGİLENDİRME
+           ===================================================================== -->
+      <div style="margin-top: 24px;">
+        @if (!task.isCompleted && TaskModelHelper.isOverdue(task)) {
+          <nz-alert
+            nzType="warning"
+            nzMessage="Dikkat"
+            nzDescription="Bu görev son tarihini geçmiştir. Lütfen en kısa sürede tamamlayın."
+            nzShowIcon
+            nzCloseable>
+          </nz-alert>
+        } @else if (task.isCompleted) {
+          <nz-alert
+            nzType="success"
+            nzMessage="Tamamlandı"
+            [nzDescription]="completedDescription"
+            nzShowIcon
+            nzCloseable>
+          </nz-alert>
+          
+          <ng-template #completedDescription>
+            Bu görev <strong>{{ task.completedAt | date: 'dd MMMM yyyy' }}</strong> tarihinde tamamlanmıştır.
+          </ng-template>
+        } @else {
+          <nz-alert
+            nzType="info"
+            nzMessage="Devam Ediyor"
+            nzDescription="Bu görev üzerinde çalışılıyor. Kategorileri yönetmek için ilgili butonu kullanabilirsiniz."
+            nzShowIcon
+            nzCloseable>
+          </nz-alert>
+        }
+      </div>
+
+      <!-- ======================================================================
+           CARD TITLE TEMPLATE
+           ===================================================================== -->
+      <ng-template #cardTitleTemplate>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span style="font-size: 20px;">
+            @if (task.isCompleted) {
+              ✅
+            } @else if (TaskModelHelper.isOverdue(task)) {
+              ⚠️
+            } @else {
+              📝
+            }
+          </span>
+          <span>{{ task.title }}</span>
+        </div>
+      </ng-template>
+
+      <!-- ======================================================================
+           CARD EXTRA TEMPLATE (Action Buttons)
+           ===================================================================== -->
+      <ng-template #cardExtraTemplate>
+        <div style="display: flex; gap: 8px;">
+          <!-- Geri Dön Butonu -->
+          <button 
+            nz-button 
+            nzType="default"
+            (click)="goBack()">
+            ← Geri
+          </button>
+
+          <!-- Kategorileri Yönet Butonu -->
+          <button 
+            nz-button 
+            nzType="default"
+            (click)="manageCategories()">
+            📁 Kategorileri Yönet
+          </button>
+
+          <!-- Düzenle Butonu -->
+          <button 
+            nz-button 
+            nzType="primary"
+            (click)="editTask()">
+            ✏️ Düzenle
+          </button>
+
+          <!-- Sil Butonu -->
+          <button 
+            nz-button 
+            nzType="default"
+            nzDanger
+            (click)="deleteTask()"
+            [nzLoading]="isLoading">
+            🗑️ Sil
+          </button>
+        </div>
+      </ng-template>
+
+    </nz-card>
+  }
+</div>

@@ -1,0 +1,298 @@
+<!-- ============================================================================ -->
+<!-- BREADCRUMB NAVIGATION -->
+<!-- ============================================================================ -->
+<nz-breadcrumb>
+  <nz-breadcrumb-item>
+    <a routerLink="/tasks">Görevler</a>
+  </nz-breadcrumb-item>
+  @if (task) {
+    <nz-breadcrumb-item>
+      <a [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
+    </nz-breadcrumb-item>
+  }
+  <nz-breadcrumb-item>Düzenle</nz-breadcrumb-item>
+</nz-breadcrumb>
+
+<!-- ============================================================================ -->
+<!-- LOADING SPINNER -->
+<!-- ============================================================================ -->
+@if (loadingState === LoadingState.LOADING) {
+  <div class="loading-container">
+    <nz-spin nzSize="large" nzTip="Görev yükleniyor..."></nz-spin>
+  </div>
+}
+
+<!-- ============================================================================ -->
+<!-- EDIT FORM CARD -->
+<!-- ============================================================================ -->
+@if (loadingState !== LoadingState.LOADING && task) {
+  <nz-card 
+    [nzTitle]="cardTitle"
+    class="edit-card">
+    
+    <!-- Card Title Template -->
+    <ng-template #cardTitle>
+      <div class="card-title-wrapper">
+        <span class="card-title-icon">✏️</span>
+        <span class="card-title-text">Görev Düzenle</span>
+      </div>
+    </ng-template>
+
+    <!-- ========================================================================== -->
+    <!-- ERROR DISPLAY COMPONENT -->
+    <!-- ========================================================================== -->
+    @if (errors) {
+      <app-list-errors 
+        [errors]="errors"
+        class="error-display">
+      </app-list-errors>
+    }
+
+    <!-- ========================================================================== -->
+    <!-- REACTIVE FORM -->
+    <!-- ========================================================================== -->
+    <form 
+      nz-form 
+      [formGroup]="editForm" 
+      (ngSubmit)="onSubmit()"
+      nzLayout="vertical">
+      
+      <!-- ====================================================================== -->
+      <!-- TITLE FIELD -->
+      <!-- ====================================================================== -->
+      <nz-form-item>
+        <nz-form-label nzRequired nzFor="title">
+          Görev Başlığı
+        </nz-form-label>
+        <nz-form-control 
+          [nzErrorTip]="titleErrorTpl"
+          nzHasFeedback>
+          <input 
+            nz-input 
+            id="title"
+            formControlName="title" 
+            placeholder="Görev başlığı" 
+            [disabled]="submitState === LoadingState.LOADING"
+            maxlength="200" />
+          
+          <!-- Error Template -->
+          <ng-template #titleErrorTpl let-control>
+            @if (control.hasError('required')) {
+              Görev başlığı zorunludur
+            }
+            @if (control.hasError('minlength')) {
+              Görev başlığı en az 1 karakter olmalıdır
+            }
+            @if (control.hasError('maxlength')) {
+              Görev başlığı en fazla 200 karakter olabilir
+            }
+          </ng-template>
+        </nz-form-control>
+      </nz-form-item>
+
+      <!-- ====================================================================== -->
+      <!-- DESCRIPTION FIELD WITH CLEAR OPTION -->
+      <!-- ====================================================================== -->
+      <nz-form-item>
+        <nz-form-label nzFor="description">
+          Açıklama
+          <span class="optional-label">(Opsiyonel)</span>
+        </nz-form-label>
+        <nz-form-control 
+          [nzErrorTip]="descriptionErrorTpl"
+          nzHasFeedback>
+          <textarea 
+            nz-input 
+            id="description"
+            formControlName="description" 
+            placeholder="Görev açıklaması (opsiyonel)"
+            [disabled]="submitState === LoadingState.LOADING"
+            [nzAutosize]="{ minRows: 4, maxRows: 8 }"
+            maxlength="1000">
+          </textarea>
+          
+          <!-- Error Template -->
+          <ng-template #descriptionErrorTpl let-control>
+            @if (control.hasError('maxlength')) {
+              Açıklama en fazla 1000 karakter olabilir
+            }
+          </ng-template>
+          
+          <!-- Character Counter -->
+          <div class="character-counter">
+            {{ editForm.get('description')?.value?.length || 0 }} / 1000
+          </div>
+          
+          <!-- Clear Description Checkbox -->
+          <div class="clear-checkbox-wrapper">
+            <label 
+              nz-checkbox 
+              formControlName="clearDescription"
+              class="clear-checkbox">
+              Açıklamayı temizle
+            </label>
+          </div>
+        </nz-form-control>
+      </nz-form-item>
+
+      <!-- ====================================================================== -->
+      <!-- PRIORITY SELECT FIELD -->
+      <!-- ====================================================================== -->
+      <nz-form-item>
+        <nz-form-label nzRequired nzFor="priority">
+          Öncelik Seviyesi
+        </nz-form-label>
+        <nz-form-control 
+          [nzErrorTip]="priorityErrorTpl"
+          nzHasFeedback>
+          <nz-select 
+            id="priority"
+            formControlName="priority"
+            nzPlaceHolder="Öncelik seçiniz"
+            [disabled]="submitState === LoadingState.LOADING"
+            nzShowSearch
+            class="priority-select">
+            @for (option of priorityOptions; track option.value) {
+              <nz-option 
+                [nzValue]="option.value" 
+                [nzLabel]="option.label">
+                <span [class]="'priority-option-' + option.color">
+                  @if (option.value === 2) {
+                    <i nz-icon nzType="exclamation-circle" nzTheme="fill"></i>
+                  } @else if (option.value === 1) {
+                    <i nz-icon nzType="info-circle" nzTheme="fill"></i>
+                  } @else {
+                    <i nz-icon nzType="check-circle" nzTheme="fill"></i>
+                  }
+                  {{ option.label }}
+                </span>
+              </nz-option>
+            }
+          </nz-select>
+          
+          <!-- Error Template -->
+          <ng-template #priorityErrorTpl let-control>
+            @if (control.hasError('required')) {
+              Öncelik seviyesi seçilmelidir
+            }
+          </ng-template>
+        </nz-form-control>
+      </nz-form-item>
+
+      <!-- ====================================================================== -->
+      <!-- DUE DATE PICKER FIELD WITH CLEAR OPTION -->
+      <!-- ====================================================================== -->
+      <nz-form-item>
+        <nz-form-label nzFor="dueDate">
+          Son Teslim Tarihi
+          <span class="optional-label">(Opsiyonel)</span>
+          @if (editForm.get('priority')?.value === 2) {
+            <span class="high-priority-note">
+              - Yüksek öncelikli görevler için zorunlu
+            </span>
+          }
+        </nz-form-label>
+        <nz-form-control nzHasFeedback>
+          <nz-date-picker 
+            id="dueDate"
+            formControlName="dueDate"
+            nzPlaceHolder="Tarih seçiniz"
+            [disabled]="submitState === LoadingState.LOADING"
+            [nzDisabledDate]="disabledDate"
+            nzFormat="dd/MM/yyyy"
+            nzShowToday
+            class="due-date-picker">
+          </nz-date-picker>
+          
+          <div class="field-hint">
+            <i nz-icon nzType="info-circle" nzTheme="outline"></i>
+            Sadece gelecek tarihler seçilebilir
+          </div>
+          
+          <!-- Clear DueDate Checkbox -->
+          <div class="clear-checkbox-wrapper">
+            <label 
+              nz-checkbox 
+              formControlName="clearDueDate"
+              class="clear-checkbox">
+              Son tarihi temizle
+            </label>
+          </div>
+
+        </nz-form-control>
+      </nz-form-item>
+
+      <!-- ====================================================================== -->
+      <!-- INFO ALERT -->
+      <!-- ====================================================================== -->
+      @if (isFormDirty) {
+        <nz-alert
+          nzType="info"
+          nzMessage="Değişiklikler henüz kaydedilmedi"
+          nzDescription="Sadece değişen alanlar güncellenecektir."
+          [nzCloseable]="false"
+          nzShowIcon
+          class="info-alert">
+        </nz-alert>
+      }
+
+      <!-- ====================================================================== -->
+      <!-- FORM ACTIONS -->
+      <!-- ====================================================================== -->
+      <nz-form-item class="form-actions">
+        <nz-form-control>
+          <div class="button-group">
+            <!-- Cancel Button -->
+            <button 
+              nz-button 
+              nzType="default"
+              type="button"
+              (click)="cancel()"
+              [disabled]="submitState === LoadingState.LOADING">
+              <span nz-icon nzType="close"></span>
+              İptal
+            </button>
+
+            <!-- Save Button -->
+            <button 
+              nz-button 
+              nzType="primary"
+              type="submit"
+              [disabled]="isSaveDisabled"
+              [nzLoading]="submitState === LoadingState.LOADING">
+              @if (submitState !== LoadingState.LOADING) {
+                <span nz-icon nzType="save"></span>
+              }
+              {{ submitState === LoadingState.LOADING ? 'Kaydediliyor...' : 'Kaydet' }}
+            </button>
+          </div>
+        </nz-form-control>
+      </nz-form-item>
+    </form>
+  </nz-card>
+}
+
+<!-- ============================================================================ -->
+<!-- ERROR STATE (Task not found) -->
+<!-- ============================================================================ -->
+@if (loadingState !== LoadingState.LOADING && !task && errors) {
+  <nz-card>
+    <nz-alert
+      nzType="error"
+      nzMessage="Görev Bulunamadı"
+      nzShowIcon>
+    </nz-alert>
+    
+    <app-list-errors [errors]="errors"></app-list-errors>
+    
+    <div class="error-actions">
+      <button 
+        nz-button 
+        nzType="primary"
+        routerLink="/tasks">
+        <span nz-icon nzType="arrow-left"></span>
+        Görevlere Dön
+      </button>
+    </div>
+  </nz-card>
+}

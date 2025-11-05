@@ -226,13 +226,6 @@ export class ProfileDetailComponent implements OnInit {
   // NAVIGATION METHODS
   // ==========================================================================
   
-  /**
-   * Ana sayfaya geri dön
-   */
-  goBack(): void {
-    this.logger.debug('Ana sayfaya dönülüyor');
-    void this.router.navigate(['/']);
-  }
 
   /**
    * Profili düzenleme sayfasına git

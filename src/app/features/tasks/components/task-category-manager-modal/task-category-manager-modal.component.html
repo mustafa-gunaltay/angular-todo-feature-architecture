@@ -1,0 +1,178 @@
+<!-- ============================================================================
+     LOADING STATE
+     ============================================================================ -->
+@if (loadingState === LoadingState.LOADING) {
+  <div class="loading-container">
+    <nz-spin nzSimple [nzSize]="'large'"></nz-spin>
+    <p>Kategoriler yükleniyor...</p>
+  </div>
+}
+
+<!-- ============================================================================
+     ERROR STATE
+     ============================================================================ -->
+@if (errors) {
+  <app-list-errors [errors]="errors"></app-list-errors>
+}
+
+<!-- ============================================================================
+     MAIN CONTENT
+     ============================================================================ -->
+@if (loadingState === LoadingState.LOADED) {
+  <div class="modal-content">
+    
+    <!-- ========================================================================
+         ÜST BÖLÜM: ATANMIŞ KATEGORİLER (HAVUZ)
+         ======================================================================== -->
+    <div class="assigned-section">
+      <div class="section-header">
+        <span nz-icon nzType="tag" nzTheme="outline" class="section-icon"></span>
+        <h3>Atanmış Kategoriler</h3>
+        <span class="badge">{{ selectedCategories.length }}</span>
+      </div>
+      
+      <div class="tags-container">
+        @if (selectedCategories.length === 0) {
+          <div class="empty-state">
+            <span nz-icon nzType="inbox" nzTheme="outline" class="empty-icon"></span>
+            <p>Bu görev henüz hiçbir kategoriye atanmamış</p>
+            <p class="empty-hint">Aşağıdaki listeden kategori ekleyebilirsiniz</p>
+          </div>
+        } @else {
+          <div class="tags-wrapper">
+            @for (category of selectedCategories; track category.id) {
+              <nz-tag
+                [nzColor]="'blue'"
+                class="category-tag"
+                (click)="removeCategory(category.id)">
+                {{ category.name }}
+                <span nz-icon nzType="close" nzTheme="outline" class="remove-icon"></span>
+              </nz-tag>
+            }
+          </div>
+        }
+      </div>
+      
+      @if (selectedCategories.length > 0) {
+        <div class="section-footer">
+          <span nz-icon nzType="info-circle" nzTheme="outline" class="info-icon"></span>
+          <span class="info-text">Kategoriyi çıkarmak için tag'a tıklayın</span>
+        </div>
+      }
+    </div>
+    
+    <nz-divider></nz-divider>
+    
+    <!-- ========================================================================
+         ALT BÖLÜM: TÜM KATEGORİLER (LİSTE)
+         ======================================================================== -->
+    <div class="available-section">
+      <div class="section-header">
+        <span nz-icon nzType="unordered-list" nzTheme="outline" class="section-icon"></span>
+        <h3>Tüm Kategoriler</h3>
+        <span class="badge">{{ allCategories.length }}</span>
+      </div>
+      
+      @if (allCategories.length === 0) {
+        <nz-alert
+          nzType="info"
+          nzMessage="Henüz kategori oluşturmadınız"
+          nzDescription="Görevlerinizi organize etmek için önce kategori oluşturmanız gerekiyor."
+          nzShowIcon>
+        </nz-alert>
+      } @else {
+        <nz-table
+          #categoriesTable
+          [nzData]="allCategories"
+          [nzPageSize]="5"
+          [nzShowPagination]="allCategories.length > 5"
+          [nzSize]="'small'"
+          class="categories-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Kategori Adı</th>
+              <th>Açıklama</th>
+              <th nzWidth="100px" nzAlign="center">İşlem</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (category of categoriesTable.data; track category.id) {
+              <tr [class.already-assigned]="isCategorySelected(category.id)">
+                <td>{{ category.id }}</td>
+                <td>
+                  <strong>{{ category.name }}</strong>
+                  @if (isCategorySelected(category.id)) {
+                    <nz-tag [nzColor]="'green'" class="assigned-badge">
+                      <span nz-icon nzType="check" nzTheme="outline"></span>
+                      Atanmış
+                    </nz-tag>
+                  }
+                </td>
+                <td>
+                  <span class="description">{{ category.description || '—' }}</span>
+                </td>
+                <td nzAlign="center">
+                  @if (isCategorySelected(category.id)) {
+                    <button
+                      nz-button
+                      nzType="default"
+                      nzSize="small"
+                      nzDanger
+                      (click)="removeCategory(category.id)">
+                      <span nz-icon nzType="minus-circle" nzTheme="outline"></span>
+                      Çıkar
+                    </button>
+                  } @else {
+                    <button
+                      nz-button
+                      nzType="primary"
+                      nzSize="small"
+                      (click)="addCategory(category.id)">
+                      <span nz-icon nzType="plus-circle" nzTheme="outline"></span>
+                      Ekle
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+      }
+    </div>
+    
+    <!-- ========================================================================
+         MODAL FOOTER
+         ======================================================================== -->
+    <div class="modal-footer">
+      <div class="footer-left">
+        @if (hasChanges) {
+          <div class="changes-indicator">
+            <span nz-icon nzType="exclamation-circle" nzTheme="outline" class="warning-icon"></span>
+            <span>Kaydedilmemiş değişiklikler var</span>
+          </div>
+        }
+      </div>
+      
+      <div class="footer-right">
+        <button
+          nz-button
+          nzType="default"
+          (click)="onCancel()"
+          [disabled]="applyingState === LoadingState.LOADING">
+          İptal
+        </button>
+        
+        <button
+          nz-button
+          nzType="primary"
+          (click)="onApply()"
+          [disabled]="isApplyDisabled"
+          [nzLoading]="applyingState === LoadingState.LOADING">
+          <span nz-icon nzType="save" nzTheme="outline"></span>
+          Uygula
+        </button>
+      </div>
+    </div>
+  </div>
+}
