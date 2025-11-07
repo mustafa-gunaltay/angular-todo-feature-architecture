@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://your-production-api.com/api' // Production API URL
+  apiUrl: 'http://localhost:7000/api' // Production API URL for IIS
 };

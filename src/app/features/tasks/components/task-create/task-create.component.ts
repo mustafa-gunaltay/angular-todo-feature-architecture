@@ -221,6 +221,59 @@ export class TaskCreateComponent implements OnInit {
         dueDate: 'optional (required if priority is High)'
       }
     });
+
+
+    this.setupPriorityValidation();
+  }
+  
+  // ==========================================================================
+  // DYNAMIC VALIDATION SETUP
+  // ==========================================================================
+  
+  /**
+   * Priority alanı değiştiğinde dueDate validasyonunu dinamik olarak günceller
+   * 
+   * Business Rule: 
+   * - Priority = High ise: dueDate ZORUNLU (required)
+   * - Priority = Low/Medium ise: dueDate opsiyonel
+   * 
+   * Reactive Pattern:
+   * 1. priority.valueChanges Observable'ına abone ol
+   * 2. Her değişiklikte yeni priority değerini al
+   * 3. High ise: dueDate'e required validator ekle
+   * 4. Değilse: dueDate'in tüm validator'larını temizle
+   * 5. updateValueAndValidity() ile değişikliği uygula
+   * 
+   * Memory Management:
+   * - takeUntilDestroyed() ile component destroy olunca abonelik otomatik iptal edilir
+   */
+  private setupPriorityValidation(): void {
+    const priorityControl = this.taskForm.controls.priority;
+    const dueDateControl = this.taskForm.controls.dueDate;
+    
+    this.logger.debug('Priority validation setup başlatılıyor');
+    
+    // Priority alanının değer akışına (valueChanges) abone ol
+    priorityControl.valueChanges
+      .pipe(
+        // Component destroy olduğunda bu aboneliği otomatik bitir
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(newPriority => {
+        // Reaksiyon: Yeni seçilen öncelik 'Yüksek' mi?
+        if (newPriority === Priority.High) {
+          // 'Yüksek' ise: dueDate alanına 'zorunlu' kuralını ekle
+          this.logger.debug('Priority High seçildi - DueDate artık zorunlu');
+          dueDateControl.setValidators([Validators.required]);
+        } else {
+          // 'Yüksek' değilse: dueDate alanındaki tüm kuralları temizle
+          this.logger.debug('Priority Low/Medium seçildi - DueDate artık opsiyonel');
+          dueDateControl.clearValidators();
+        }
+        
+        // Değişikliğin geçerli olması için kontrolü güncelle
+        dueDateControl.updateValueAndValidity();
+      });
   }
   
   // ==========================================================================
@@ -238,6 +291,9 @@ export class TaskCreateComponent implements OnInit {
    */
   submitForm(): void {
     // Form invalid ise submit etme
+    // invalid alani = taskForm FormGroup'u icindeki tum FormControl'lerin
+    // Validation durumunu kontrol eder herhangi bir validation false olmussa
+    // true döner
     if (this.taskForm.invalid) {
       this.logger.warn('Form invalid - validation hatası', {
         errors: this.taskForm.errors,
@@ -282,8 +338,8 @@ export class TaskCreateComponent implements OnInit {
           this.logger.info('Task başarıyla oluşturuldu', { taskId });
           this.submitState = LoadingState.LOADED;
           
-          // Tasks sayfasına yönlendir
-          void this.router.navigate(['/tasks']);
+          // Tasks Detail sayfasına yönlendir
+          void this.router.navigate(['/tasks', taskId]);
         },
         error: (err) => {
           this.logger.error('Task oluşturma hatası', { error: err });
