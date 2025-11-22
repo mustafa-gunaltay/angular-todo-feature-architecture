@@ -37,6 +37,11 @@ import { TaskModel, TaskModelHelper } from '../../models/task.model';
 import { Priority, PriorityHelper } from '../../models/priority.model';
 
 // ============================================================================
+// CORE MODEL IMPORTS (Pagination)
+// ============================================================================
+import { ExtendedPagedList } from '../../../../core/models/paged-list.model';
+
+// ============================================================================
 // SHARED/CORE COMPONENT IMPORTS
 // ============================================================================
 import { ListErrorsComponent } from '../../../../shared/components/list-errors/list-errors.component';
@@ -80,6 +85,11 @@ export class TaskListComponent implements OnInit {
   tasks: TaskModel[] = [];
   currentUser: User | null = null;
   
+  // PAGINATION STATE: Sayfalama bilgileri (nz-table tarafından yönetilir)
+  currentPage: number = 1;
+  pageSize: number = 10;
+  totalCount: number = 0;
+  
   // UI STATE: Loading/işlem durumları
   loadingState: LoadingState = LoadingState.NOT_LOADED;
   deleteState: LoadingState = LoadingState.NOT_LOADED;
@@ -110,7 +120,7 @@ export class TaskListComponent implements OnInit {
   // ==========================================================================
   
   ngOnInit(): void {
-    this.loadData();
+    this.initializeData();
   }
   
   // ==========================================================================
@@ -118,35 +128,32 @@ export class TaskListComponent implements OnInit {
   // ==========================================================================
   
   /**
-   * Paralel veri çekme: Tasks + CurrentUser
-   * switchMap: currentUser değiştiğinde task'ları otomatik yeniden yükler
-   * takeUntilDestroyed: Component destroy olunca otomatik unsubscribe
+   * Sayfalama ile veri çekme: Tasks + CurrentUser
+   * getTasksByFilter kullanarak sayfa sayfa task'ları getirir
+   * nz-table'ın built-in pagination özelliği ile entegre çalışır
    */
-  private loadData(): void {
+  private loadPaginatedData(): void {
+    if (!this.currentUser) {
+      this.logger.warn('CurrentUser yok, veri yükleme iptal edildi', {}, 'TaskListComponent');
+      return;
+    }
+
     this.loadingState = LoadingState.LOADING;
     this.errors = null;
 
-    this.userService.currentUser
+    this.logger.debug('Sayfalı task\'lar yükleniyor', { 
+      userId: this.currentUser.id,
+      pageNumber: this.currentPage,
+      pageSize: this.pageSize
+    }, 'TaskListComponent');
+
+    this.taskService.getTasksByFilter({
+      userId: this.currentUser.id,
+      pageNumber: this.currentPage,
+      pageSize: this.pageSize
+      // NOT: Filtreleme yok, sıralama yok - sadece pagination
+    })
       .pipe(
-        filter((user) => {
-          if (!user) {
-            this.logger.warn('Kullanıcı bilgisi yok, task\'lar temizleniyor', {}, 'TaskListComponent');
-            this.tasks = [];
-            this.currentUser = null;
-            this.loadingState = LoadingState.NOT_LOADED;
-          }
-          return !!user;
-        }),
-        switchMap((currentUser) => {
-          this.currentUser = currentUser;
-          
-          this.logger.debug('CurrentUser alındı, task\'lar yükleniyor', { 
-            userId: currentUser.id, 
-            email: currentUser.email 
-          }, 'TaskListComponent');
-          
-          return this.taskService.getTasksByUserId(currentUser.id);
-        }),
         catchError((err) => {
           this.logger.error('Veri yükleme hatası', { error: err }, 'TaskListComponent');
           this.errors = this.errorHandler.handleHttpError(err);
@@ -156,19 +163,23 @@ export class TaskListComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        next: (tasks) => {
-          const completedCount = tasks.filter(t => t.isCompleted).length;
-          const pendingCount = tasks.filter(t => !t.isCompleted).length;
+        next: (pagedList: ExtendedPagedList<TaskModel>) => {
+          const completedCount = pagedList.data.filter(t => t.isCompleted).length;
+          const pendingCount = pagedList.data.filter(t => !t.isCompleted).length;
           
-          this.logger.info('Task\'lar başarıyla yüklendi', { 
-            totalCount: tasks.length,
+          this.logger.info('Sayfalı task\'lar başarıyla yüklendi', { 
+            currentPage: pagedList.pageNumber,
+            pageSize: pagedList.pageSize,
+            totalCount: pagedList.totalCount,
+            dataCount: pagedList.data.length,
             completedCount,
             pendingCount,
             userId: this.currentUser?.id 
           }, 'TaskListComponent');
           
-          // ID'ye göre küçükten büyüğe sırala (ascending order)
-          this.tasks = tasks.sort((a, b) => a.id - b.id);
+          // Task'ları ve pagination bilgilerini güncelle
+          this.tasks = pagedList.data;
+          this.totalCount = pagedList.totalCount;
           this.loadingState = LoadingState.LOADED;
         },
         error: (error) => {
@@ -179,10 +190,73 @@ export class TaskListComponent implements OnInit {
   }
   
   /**
+   * İlk yükleme: CurrentUser alındığında otomatik task yükle
+   */
+  private initializeData(): void {
+    this.userService.currentUser
+      .pipe(
+        filter((user) => {
+          if (!user) {
+            this.logger.warn('Kullanıcı bilgisi yok, task\'lar temizleniyor', {}, 'TaskListComponent');
+            this.tasks = [];
+            this.currentUser = null;
+            this.currentPage = 1;
+            this.totalCount = 0;
+            this.loadingState = LoadingState.NOT_LOADED;
+          }
+          return !!user;
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((user) => {
+        this.currentUser = user;
+        this.logger.debug('CurrentUser alındı, task\'lar yüklenecek', { 
+          userId: user.id, 
+          email: user.email 
+        }, 'TaskListComponent');
+        
+        // İlk sayfayı yükle
+        this.loadPaginatedData();
+      });
+  }
+  
+  /**
    * Task'ları yeniden yükle (Refresh butonu için)
+   * Mevcut sayfayı yeniden yükler
    */
   refreshTasks(): void {
-    this.loadData();
+    this.loadPaginatedData();
+  }
+  
+  /**
+   * nz-table pagination event handler: Sayfa değiştiğinde
+   * nz-table otomatik olarak pageIndex'i günceller ve bu eventi tetikler
+   * @param pageIndex - Yeni sayfa numarası (1-indexed)
+   */
+  onPageIndexChange(pageIndex: number): void {
+    this.logger.debug('Sayfa değişti', { 
+      oldPage: this.currentPage, 
+      newPage: pageIndex 
+    }, 'TaskListComponent');
+    
+    this.currentPage = pageIndex;
+    this.loadPaginatedData();
+  }
+  
+  /**
+   * nz-table pagination event handler: Sayfa boyutu değiştiğinde
+   * nz-table otomatik olarak pageSize'ı günceller ve bu eventi tetikler
+   * @param pageSize - Yeni sayfa boyutu
+   */
+  onPageSizeChange(pageSize: number): void {
+    this.logger.debug('Sayfa boyutu değişti', { 
+      oldPageSize: this.pageSize, 
+      newPageSize: pageSize 
+    }, 'TaskListComponent');
+    
+    this.pageSize = pageSize;
+    this.currentPage = 1; // Sayfa boyutu değişince ilk sayfaya dön
+    this.loadPaginatedData();
   }
 
   // ==========================================================================

@@ -39,15 +39,35 @@
   }
 
   <!-- ==========================================================================
-       GÖREV TABLOSU
+       GÖREV TABLOSU (Backend Pagination - nz-table built-in)
        ========================================================================== -->
+
+       <!-- Pagination Notlar:  -->
+       <!-- nzFrontPagination="false": Tüm veriyi frontend'de tutmak yerine her sayfa değişiminde backend'den veri çek -->
+       <!-- nzShowPagination="true": Tablonun altında sayfalama kontrollerini (butonlar, dropdown) göster -->
+       <!-- nzTotal="totalCount": Backend'den gelen toplam kayıt sayısını belirt ki pagination doğru hesaplansın -->
+       <!-- nzPageSize="pageSize": Her sayfada kaç kayıt gösterileceğini belirt (varsayılan 10) -->
+       <!-- nzPageIndex="currentPage": Şu anda hangi sayfada olduğumuzu belirt (1-indexed) -->
+       <!-- nzPageSizeOptions: Kullanıcının seçebileceği sayfa boyutu seçeneklerini belirt -->
+       <!-- nzShowSizeChanger="true": Sayfa boyutu değiştirme dropdown'unu göster -->
+       <!-- nzShowTotal="totalTemplate": "Toplam X görevden Y-Z arası gösteriliyor" mesajını göster -->
+       <!-- (nzPageIndexChange): Kullanıcı sayfa değiştirdiğinde tetiklenir, backend'den yeni sayfa çekilir -->
+       <!-- (nzPageSizeChange): Kullanıcı sayfa boyutunu değiştirdiğinde tetiklenir, backend'den yeni sayfa boyutuyla ilk sayfa çekilir -->
   <nz-table 
     #taskTable 
     [nzData]="tasks" 
     [nzLoading]="loadingState === LoadingState.LOADING"
     nzBordered
-    nzShowPagination
-    [nzPageSize]="10">
+    [nzFrontPagination]="false"
+    [nzShowPagination]="true"
+    [nzTotal]="totalCount"
+    [nzPageSize]="pageSize"
+    [nzPageIndex]="currentPage"
+    [nzPageSizeOptions]="[5, 10, 20, 50]"
+    [nzShowSizeChanger]="true"
+    [nzShowTotal]="totalTemplate"
+    (nzPageIndexChange)="onPageIndexChange($event)"
+    (nzPageSizeChange)="onPageSizeChange($event)">
     
     <!-- ======================================================================
          TABLO BAŞLIKLARI
@@ -193,6 +213,14 @@
       }
     </tbody>
   </nz-table>
+
+  <!-- ==========================================================================
+       PAGINATION TOPLAM GÖSTERIM TEMPLATE
+       nz-table'ın [nzShowTotal] özelliği için kullanılır
+       ========================================================================== -->
+  <ng-template #totalTemplate let-total let-range="range">
+    Toplam {{ total }} görevden {{ range[0] }}-{{ range[1] }} arası gösteriliyor
+  </ng-template>
 
   <!-- ==========================================================================
        SAYFA ALT BÖLÜM - KATEGORİLERE GİT BUTONU

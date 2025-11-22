@@ -1,10 +1,11 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
 import { TaskModel } from '../models/task.model';
-import { Priority } from '../models/priority.model';
-import { BaseResponse, BaseResponseHelper } from '../../../core/models';
+import { Priority, PriorityHelper, PriorityNumeric } from '../models/priority.model';
+import { TaskFilterParams } from '../models/filter/task-filter-params.model';
+import { BaseResponse, BaseResponseHelper, PagedList, PagedListHelper, ExtendedPagedList } from '../../../core/models';
 import { UserService } from '../../../core/auth/services/user.service';
 import { LoggerService } from '../../../core/logging';
 import { environment } from '../../../../environments/environment';
@@ -103,7 +104,7 @@ export class TaskService {
     const body = {
       title: title,
       description: description,
-      priority: priority,
+      priority: PriorityHelper.toNumeric(priority), // Backend numeric priority bekliyor
       dueDate: dueDate ? dueDate.toISOString() : null,
       userId: userId
     };
@@ -319,7 +320,7 @@ export class TaskService {
     }
     
     if (updates.priority !== undefined) {
-      body.priority = updates.priority;
+      body.priority = PriorityHelper.toNumeric(updates.priority); // Backend numeric priority bekliyor
     }
     
     if (updates.dueDate !== undefined) {
@@ -1455,6 +1456,295 @@ export class TaskService {
             throw new Error(errorMessage || 'Bu işlem için yetkiniz yok');
           }
           throw new Error('Bu task\'ı kategoriden çıkarma yetkiniz yok.');
+        }
+        
+        // 500+ Server Error
+        if (error.status >= 500) {
+          throw new Error('Sunucu hatası. Lütfen daha sonra tekrar deneyin.');
+        }
+        
+        // 0 - Backend'e bağlanılamıyor
+        if (error.status === 0) {
+          throw new Error('Backend\'e bağlanılamıyor. Lütfen backend\'in çalıştığından emin olun.');
+        }
+        
+        // Diğer hatalar
+        return throwError(() => error);
+      })
+    );
+  }
+
+  /**
+   * Filtreleme ve sayfalama ile task'ları getir
+   * 
+   * @param filterParams - Filtreleme ve sayfalama parametreleri
+   * @returns Observable<PagedList<TaskModel>> - Sayfalandırılmış task listesi
+   * 
+   * Backend Endpoint: GET /api/taskitem/tasks-by-filter?UserId={userId}&...
+   * Backend Query Model: GetTaskItemsByFilterQuery
+   * 
+   * Backend Response:
+   * - Başarılı: 200 OK + Result<PagedList<TaskItemViewModel>> { isSuccess: true, value: { pageSize, pageNumber, totalCount, totalPages, data, hasPrevious, hasNext } }
+   * - Validation Error: 400 Bad Request + Result { hasValidationErrors: true, errors: [...] }
+   * - User Not Found: 404 Not Found + Result { errors: ["User not found"] }
+   * - Auth Error: 401 Unauthorized
+   * 
+   * Validation Rules:
+   * - UserId: > 0 (zorunlu)
+   * - PageSize: 1-100 arası (varsayılan: 10)
+   * - PageNumber: > 0 (varsayılan: 1)
+   * - StartDueDate: EndDueDate'den küçük veya eşit olmalı
+   * - EndDueDate: StartDueDate'den büyük veya eşit olmalı
+   * 
+   * Filter Options:
+   * - isCompleted: true/false/undefined (tamamlanma durumu)
+   * - priority: Low(0)/Medium(1)/High(2)/undefined (öncelik seviyesi)
+   * - startDueDate: Date (başlangıç tarihi, DueDate >= StartDueDate)
+   * - endDueDate: Date (bitiş tarihi, DueDate <= EndDueDate)
+   * - orderBy: Sıralama alanı (Title, Description, Priority, DueDate, CompletedAt, CreatedAt, UpdatedAt, DeletedAt)
+   * - orderType: Ascending/Descending (varsayılan: Ascending)
+   * 
+   * Default Behavior:
+   * - OrderBy belirtilmezse: CreatedAt Descending
+   * - PageSize belirtilmezse: 10
+   * - PageNumber belirtilmezse: 1
+   * - OrderType belirtilmezse: Ascending
+   * 
+   * Backend Implementation Details:
+   * - Specification pattern ile dinamik filtreleme
+   * - Pagination desteği
+   * - Kullanıcı varlık kontrolü
+   * - Her task içinde categories dizisi (LightCategoryModel[])
+   * - Soft delete kontrolü (silinmiş task'lar dönmez)
+   * - Performance logging (>1000ms için warning)
+   * 
+   * @example
+   * // Basit sayfalama - ilk 10 task
+   * this.taskService.getTasksByFilter({ userId: 1008, pageNumber: 1, pageSize: 10 }).subscribe({
+   *   next: (pagedList) => {
+   *     console.log('Tasks:', pagedList.data);
+   *     console.log('Total:', pagedList.totalCount);
+   *     console.log('Pages:', pagedList.totalPages);
+   *   },
+   *   error: (err) => console.error('Hata:', err)
+   * });
+   * 
+   * @example
+   * // Tamamlanmamış task'ları yüksek öncelikten düşüğe sırala
+   * this.taskService.getTasksByFilter({
+   *   userId: this.userService.getCurrentUserId(),
+   *   isCompleted: false,
+   *   orderBy: OrderTaskItemByFilter.Priority,
+   *   orderType: OrderType.Descending,
+   *   pageSize: 20
+   * }).subscribe(pagedList => {
+   *   console.log(`Showing ${pagedList.data.length} of ${pagedList.totalCount} tasks`);
+   *   console.log('Has more pages:', pagedList.hasNext);
+   * });
+   * 
+   * @example
+   * // Bu hafta içinde teslim edilecek yüksek öncelikli task'lar
+   * const today = new Date();
+   * const nextWeek = new Date();
+   * nextWeek.setDate(today.getDate() + 7);
+   * 
+   * this.taskService.getTasksByFilter({
+   *   userId: 1008,
+   *   priority: Priority.High,
+   *   isCompleted: false,
+   *   startDueDate: today,
+   *   endDueDate: nextWeek,
+   *   orderBy: OrderTaskItemByFilter.DueDate,
+   *   orderType: OrderType.Ascending
+   * }).subscribe(pagedList => {
+   *   console.log('Urgent tasks this week:', pagedList.data);
+   * });
+   * 
+   * @example
+   * // Pagination navigation
+   * loadPage(pageNumber: number) {
+   *   this.taskService.getTasksByFilter({
+   *     userId: this.userId,
+   *     pageNumber: pageNumber,
+   *     pageSize: 15
+   *   }).subscribe(pagedList => {
+   *     this.tasks = pagedList.data;
+   *     this.currentPage = pagedList.pageNumber;
+   *     this.totalPages = pagedList.totalPages;
+   *     this.canGoPrevious = pagedList.hasPrevious;
+   *     this.canGoNext = pagedList.hasNext;
+   *   });
+   * }
+   */
+  getTasksByFilter(filterParams: TaskFilterParams): Observable<ExtendedPagedList<TaskModel>> {
+    this.logger.debug('Filtrelenmiş task\'lar getiriliyor', { 
+      userId: filterParams.userId,
+      isCompleted: filterParams.isCompleted,
+      priority: filterParams.priority,
+      pageNumber: filterParams.pageNumber || 1,
+      pageSize: filterParams.pageSize || 10,
+      orderBy: filterParams.orderBy,
+      orderType: filterParams.orderType
+    }, 'TaskService');
+
+    // HttpParams oluştur - Query string için
+    let params = new HttpParams()
+      .set('UserId', filterParams.userId.toString())
+      .set('PageSize', (filterParams.pageSize || 10).toString())
+      .set('PageNumber', (filterParams.pageNumber || 1).toString());
+
+    // Opsiyonel parametreler - sadece tanımlıysa ekle
+    if (filterParams.isCompleted !== undefined) {
+      params = params.set('IsCompleted', filterParams.isCompleted.toString());
+    }
+
+    if (filterParams.priority !== undefined) {
+      // Backend query string'de numeric priority bekliyor (0=Low, 1=Medium, 2=High)
+      params = params.set('Priority', PriorityHelper.toNumeric(filterParams.priority).toString());
+    }
+
+    if (filterParams.startDueDate) {
+      params = params.set('StartDueDate', filterParams.startDueDate.toISOString());
+    }
+
+    if (filterParams.endDueDate) {
+      params = params.set('EndDueDate', filterParams.endDueDate.toISOString());
+    }
+
+    if (filterParams.orderBy) {
+      // OrderTaskItemByFilter enum değerlerini CamelCase string olarak gönder
+      params = params.set('OrderBy', filterParams.orderBy);
+    }
+
+    if (filterParams.orderType) {
+      // OrderType enum değerlerini CamelCase string olarak gönder
+      params = params.set('OrderType', filterParams.orderType);
+    }
+
+    return this.http.get<BaseResponse<PagedList<TaskModel>>>(`${this.apiUrl}/tasks-by-filter`, { params }).pipe(
+      map(response => {
+        this.logger.debug('Raw Response', { response }, 'TaskService');
+        
+        // İşlem başarılı mı ve value var mı kontrol et
+        if (BaseResponseHelper.isSuccessWithValue(response)) {
+          const pagedList = response.value;
+          
+          // Backend'den gelen PagedList'i ExtendedPagedList'e çevir (totalPages, hasPrevious, hasNext hesapla)
+          const extendedPagedList = PagedListHelper.toExtended(pagedList);
+          
+          this.logger.info('Filtrelenmiş task\'lar başarıyla yüklendi', { 
+            userId: filterParams.userId,
+            pageNumber: extendedPagedList.pageNumber,
+            pageSize: extendedPagedList.pageSize,
+            totalCount: extendedPagedList.totalCount,
+            totalPages: extendedPagedList.totalPages,
+            dataCount: extendedPagedList.data.length,
+            hasPrevious: extendedPagedList.hasPrevious,
+            hasNext: extendedPagedList.hasNext,
+            filters: {
+              isCompleted: filterParams.isCompleted,
+              priority: filterParams.priority,
+              orderBy: filterParams.orderBy,
+              orderType: filterParams.orderType
+            }
+          }, 'TaskService');
+          
+          return extendedPagedList;
+        }
+        
+        // İşlem başarısız ise hata fırlat
+        if (!response.isSuccess) {
+          const errorMessage = BaseResponseHelper.getAllErrors(response);
+          this.logger.error('Backend hatası', { 
+            errorMessage, 
+            userId: filterParams.userId 
+          }, 'TaskService');
+          throw new Error(errorMessage || 'Filtrelenmiş task\'lar getirilemedi');
+        }
+        
+        // Value yoksa boş paged list dön
+        this.logger.warn('Response başarılı ama value yok', { 
+          response, 
+          userId: filterParams.userId 
+        }, 'TaskService');
+        
+        // Boş PagedList oluştur ve ExtendedPagedList'e çevir
+        const emptyPagedList: PagedList<TaskModel> = {
+          pageSize: filterParams.pageSize || 10,
+          pageNumber: filterParams.pageNumber || 1,
+          totalCount: 0,
+          data: []
+        };
+        
+        return PagedListHelper.toExtended(emptyPagedList);
+      }),
+      catchError(error => {
+        this.logger.error('Filtrelenmiş task\'lar getirme hatası', { 
+          error, 
+          userId: filterParams.userId,
+          filterParams,
+          status: error.status 
+        }, 'TaskService');
+        
+        // 400 Bad Request - Validation hatası
+        if (error.status === 400) {
+          if (error.error && error.error.hasValidationErrors) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            this.logger.error('Validation hatası', { errorMessage }, 'TaskService');
+            
+            // Specific validation messages
+            if (errorMessage.includes('UserId must be greater than 0')) {
+              throw new Error('Geçersiz kullanıcı ID\'si. UserId 0\'dan büyük olmalıdır.');
+            }
+            if (errorMessage.includes('PageSize must be between 1 and 100')) {
+              throw new Error('Sayfa boyutu 1-100 arasında olmalıdır.');
+            }
+            if (errorMessage.includes('PageNumber must be greater than 0')) {
+              throw new Error('Sayfa numarası 0\'dan büyük olmalıdır.');
+            }
+            if (errorMessage.includes('StartDueDate must be less than or equal to EndDueDate')) {
+              throw new Error('Başlangıç tarihi bitiş tarihinden büyük olamaz.');
+            }
+            if (errorMessage.includes('EndDueDate must be greater than or equal to StartDueDate')) {
+              throw new Error('Bitiş tarihi başlangıç tarihinden küçük olamaz.');
+            }
+            
+            throw new Error(errorMessage || 'Geçersiz filtreleme parametreleri');
+          }
+          
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            throw new Error(errorMessage || 'Geçersiz istek');
+          }
+          
+          throw new Error('Geçersiz filtreleme parametreleri. Lütfen tüm alanları kontrol edin.');
+        }
+        
+        // 404 Not Found - Kullanıcı bulunamadı
+        if (error.status === 404) {
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            this.logger.error('Kullanıcı bulunamadı', { 
+              errorMessage, 
+              userId: filterParams.userId 
+            }, 'TaskService');
+            throw new Error(errorMessage || 'Kullanıcı bulunamadı');
+          }
+          throw new Error('Kullanıcı bulunamadı. Kullanıcı mevcut olmayabilir.');
+        }
+        
+        // 401 Unauthorized - Token geçersiz
+        if (error.status === 401) {
+          throw new Error('Yetkilendirme hatası. Lütfen tekrar giriş yapın.');
+        }
+        
+        // 403 Forbidden - Erişim izni yok
+        if (error.status === 403) {
+          if (error.error && !error.error.isSuccess) {
+            const errorMessage = BaseResponseHelper.getAllErrors(error.error);
+            throw new Error(errorMessage || 'Bu kullanıcının task\'larını görüntüleme yetkiniz yok');
+          }
+          throw new Error('Bu kullanıcının task\'larını görüntüleme yetkiniz yok.');
         }
         
         // 500+ Server Error
